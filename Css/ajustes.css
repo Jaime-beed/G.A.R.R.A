@@ -1,0 +1,195 @@
+/* ==========================================================================
+   Estilos del apartado de Ajustes — Huellas de Barrio
+   Maneja variables de color de acento dinámico, modo oscuro y controles UI.
+   ========================================================================== */
+
+:root,
+[data-accent="orange"] {
+  --brand-50: 255 247 237;
+  --brand-100: 255 237 213;
+  --brand-400: 251 146 60;
+  --brand-500: 249 115 22;
+  --brand-600: 234 88 12;
+  --brand-700: 194 65 12;
+}
+
+[data-accent="blue"] {
+  --brand-50: 239 246 255;
+  --brand-100: 219 234 254;
+  --brand-400: 96 165 250;
+  --brand-500: 59 130 246;
+  --brand-600: 37 99 235;
+  --brand-700: 29 78 216;
+}
+
+[data-accent="green"] {
+  --brand-50: 240 253 244;
+  --brand-100: 220 252 231;
+  --brand-400: 74 222 128;
+  --brand-500: 34 197 94;
+  --brand-600: 22 163 74;
+  --brand-700: 21 128 61;
+}
+
+[data-accent="purple"] {
+  --brand-50: 250 245 255;
+  --brand-100: 243 232 255;
+  --brand-400: 192 132 252;
+  --brand-500: 168 85 247;
+  --brand-600: 147 51 234;
+  --brand-700: 126 34 206;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Margen superior al hacer scroll para que el header fijo no tape los títulos */
+.settings-section {
+  scroll-margin-top: 5.5rem;
+}
+
+/* Transiciones suaves al alternar Modo Claro / Modo Oscuro o Color de Acento */
+body,
+.theme-surface,
+.sidebar-link,
+input,
+select,
+textarea,
+button {
+  transition: background-color 0.22s ease, border-color 0.22s ease, color 0.18s ease, box-shadow 0.2s ease;
+}
+
+/* Enlace activo del menú lateral */
+.sidebar-link.active {
+  background-color: rgb(var(--brand-50));
+  color: rgb(var(--brand-700));
+  font-weight: 700;
+}
+
+.dark .sidebar-link.active {
+  background-color: rgb(var(--brand-500) / 0.16);
+  color: rgb(var(--brand-400));
+}
+
+.sidebar-link.active .sidebar-icon {
+  color: rgb(var(--brand-500));
+}
+
+.dark .sidebar-link.active .sidebar-icon {
+  color: rgb(var(--brand-400));
+}
+
+/* Píldora activa en navegación móvil */
+.mobile-pill.active {
+  background-color: rgb(var(--brand-500));
+  color: #ffffff;
+  border-color: rgb(var(--brand-500));
+}
+
+/* Checkboxes y radios usando el color de acento activo */
+.accent-control {
+  accent-color: rgb(var(--brand-500));
+}
+
+/* Slider de radio de búsqueda (500 m a 5 km) */
+input[type="range"].range-accent {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    rgb(var(--brand-500)) 0%,
+    rgb(var(--brand-500)) var(--range-progress, 44%),
+    #e2e8f0 var(--range-progress, 44%),
+    #e2e8f0 100%
+  );
+  outline: none;
+  cursor: pointer;
+}
+
+.dark input[type="range"].range-accent {
+  background: linear-gradient(
+    to right,
+    rgb(var(--brand-500)) 0%,
+    rgb(var(--brand-500)) var(--range-progress, 44%),
+    #334155 var(--range-progress, 44%),
+    #334155 100%
+  );
+}
+
+input[type="range"].range-accent::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background-color: rgb(var(--brand-500));
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+  transition: transform 0.15s ease, background-color 0.2s ease;
+}
+
+.dark input[type="range"].range-accent::-webkit-slider-thumb {
+  border-color: #1e293b;
+}
+
+input[type="range"].range-accent::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+input[type="range"].range-accent::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background-color: rgb(var(--brand-500));
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+  transition: transform 0.15s ease, background-color 0.2s ease;
+}
+
+.dark input[type="range"].range-accent::-moz-range-thumb {
+  border-color: #1e293b;
+}
+
+/* Barra horizontal móvil sin barra de scroll visible pero deslizable */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Animaciones para notificaciones Toast y Modal */
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-toast-in {
+  animation: toastIn 0.22s ease-out forwards;
+}
+
+.animate-modal-in {
+  animation: modalIn 0.2s ease-out forwards;
+}
