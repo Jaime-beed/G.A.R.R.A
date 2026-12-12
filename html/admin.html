@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es" data-accent="orange">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Administrador — G.A.R.R.A</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="../Css/ajustes.css" />
+  <link rel="stylesheet" href="../Css/styles.css" />
+  <script src="../Js/theme.js"></script>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen font-sans antialiased">
+
+  <!-- Barra superior -->
+  <header class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 px-4 sm:px-8 py-3 flex items-center justify-between gap-4 shadow-sm theme-surface">
+    <div class="flex items-center gap-3 min-w-0">
+      <a href="index.html" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition shrink-0" title="Volver al Feed">
+        <i class="fas fa-arrow-left text-sm"></i>
+      </a>
+      <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+        <i class="fas fa-shield-halved text-sm"></i>
+      </div>
+      <div class="min-w-0">
+        <h1 class="font-black text-base sm:text-lg text-slate-900 dark:text-white leading-tight truncate">Panel Administrador · G.A.R.R.A</h1>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Control total de solicitudes, baneos, chats y base de datos</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button type="button" id="btn-admin-refresh" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5">
+        <i class="fas fa-rotate"></i>
+        <span class="hidden sm:inline">Recargar DB</span>
+      </button>
+      <a href="index.html" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition">
+        Ir al Feed
+      </a>
+    </div>
+  </header>
+
+  <!-- Estado cargando -->
+  <div id="admin-loading" class="max-w-lg mx-auto my-20 p-8 text-center space-y-3">
+    <i class="fas fa-spinner fa-spin text-3xl text-brand-500"></i>
+    <p class="text-sm font-bold text-slate-600 dark:text-slate-300">Verificando credenciales de Administrador...</p>
+  </div>
+
+  <!-- Estado acceso denegado -->
+  <div id="admin-denied" class="hidden max-w-lg mx-auto my-16 px-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 text-center shadow-sm space-y-4">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center text-2xl">
+        <i class="fas fa-lock"></i>
+      </div>
+      <h2 class="text-lg font-black text-slate-900 dark:text-white">Acceso restringido a Administradores</h2>
+      <p id="admin-denied-msg" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+        Tu cuenta no tiene permisos de administrador. Para habilitar tu cuenta como Admin, establece <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-bold">Rol: "Admin"</code> en tu nodo <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-bold">Usuarios/{uid}</code> en Firebase Realtime Database.
+      </p>
+      <div class="flex items-center justify-center gap-2 pt-2">
+        <a href="index.html" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition">
+          Volver al Feed
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenedor principal Admin (una sola sección visible a la vez) -->
+  <main id="admin-app" class="hidden max-w-7xl mx-auto px-4 sm:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- Menú lateral -->
+    <aside class="lg:col-span-3 bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1 lg:sticky lg:top-20 theme-surface">
+      <button type="button" data-admin-section="sec-overview" class="admin-nav-btn w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-brand-500 text-white transition">
+        <span class="flex items-center gap-2.5"><i class="fas fa-chart-pie w-4 text-center"></i>Resumen</span>
+      </button>
+      <button type="button" data-admin-section="sec-aliados" class="admin-nav-btn w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <span class="flex items-center gap-2.5"><i class="fas fa-stethoscope w-4 text-center"></i>Solicitudes Aliados</span>
+        <span id="nav-badge-pending-allies" class="hidden px-2 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-black">0</span>
+      </button>
+      <button type="button" data-admin-section="sec-usuarios" class="admin-nav-btn w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <span class="flex items-center gap-2.5"><i class="fas fa-users-gear w-4 text-center"></i>Usuarios y Baneos</span>
+        <span id="nav-badge-users" class="text-[10px] font-bold opacity-75">0</span>
+      </button>
+      <button type="button" data-admin-section="sec-publicaciones" class="admin-nav-btn w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <span class="flex items-center gap-2.5"><i class="fas fa-newspaper w-4 text-center"></i>Publicaciones</span>
+        <span id="nav-badge-posts" class="text-[10px] font-bold opacity-75">0</span>
+      </button>
+      <button type="button" data-admin-section="sec-animales" class="admin-nav-btn w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <span class="flex items-center gap-2.5"><i class="fas fa-paw w-4 text-center"></i>Animales y Bitácoras</span>
+        <span id="nav-badge-animals" class="text-[10px] font-bold opacity-75">0</span>
+      </button>
+      <button type="button" data-admin-section="sec-chats" class="admin-nav-btn w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <span class="flex items-center gap-2.5"><i class="fas fa-comments w-4 text-center"></i>Chats Unificados</span>
+        <span id="nav-badge-chats" class="text-[10px] font-bold opacity-75">0</span>
+      </button>
+      <div class="my-1.5 border-t border-slate-100 dark:border-slate-800"></div>
+      <button type="button" data-admin-section="sec-db-explorer" class="admin-nav-btn w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <span class="flex items-center gap-2.5"><i class="fas fa-database w-4 text-center"></i>Todos los Nodos DB</span>
+      </button>
+    </aside>
+
+    <!-- Panel de contenido activo -->
+    <section class="lg:col-span-9 space-y-5 min-w-0">
+
+      <!-- 1. RESUMEN -->
+      <div id="sec-overview" class="admin-section bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5 theme-surface">
+        <div>
+          <h2 class="text-lg font-black text-slate-900 dark:text-white">Resumen de G.A.R.R.A</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Estado general de todos los nodos en Firebase Realtime Database.</p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+            <p class="text-[11px] font-bold uppercase text-slate-400">Usuarios</p>
+            <p id="stat-users" class="text-2xl font-black text-slate-900 dark:text-white mt-1">0</p>
+            <p id="stat-banned" class="text-[11px] font-semibold text-red-500 mt-0.5">0 baneados</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-brand-50/70 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/30">
+            <p class="text-[11px] font-bold uppercase text-brand-700 dark:text-brand-400">Solicitudes Aliados</p>
+            <p id="stat-allies-pending" class="text-2xl font-black text-brand-700 dark:text-brand-300 mt-1">0</p>
+            <p id="stat-allies-total" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">0 aliados en total</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+            <p class="text-[11px] font-bold uppercase text-slate-400">Publicaciones</p>
+            <p id="stat-posts" class="text-2xl font-black text-slate-900 dark:text-white mt-1">0</p>
+            <p id="stat-posts-urgent" class="text-[11px] font-semibold text-brand-600 dark:text-brand-400 mt-0.5">0 urgentes/denuncias</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+            <p class="text-[11px] font-bold uppercase text-slate-400">Animales</p>
+            <p id="stat-animals" class="text-2xl font-black text-slate-900 dark:text-white mt-1">0</p>
+            <p id="stat-bitacoras" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">0 registros en bitácora</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+            <p class="text-[11px] font-bold uppercase text-slate-400">Chats Unificados</p>
+            <p id="stat-chats" class="text-2xl font-black text-slate-900 dark:text-white mt-1">0</p>
+            <p id="stat-messages" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">0 mensajes totales</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+            <p class="text-[11px] font-bold uppercase text-slate-400">Nodos Raíz DB</p>
+            <p id="stat-root-nodes" class="text-2xl font-black text-slate-900 dark:text-white mt-1">0</p>
+            <p class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">Edición directa habilitada</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. SOLICITUDES DE ALIADOS (VETERINARIAS Y REFUGIOS) -->
+      <div id="sec-aliados" class="admin-section hidden bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 theme-surface">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-black text-slate-900 dark:text-white">Solicitudes de Veterinarias y Refugios</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Aprueba, rechaza, edita o elimina registros del nodo <code>Aliados</code>.</p>
+          </div>
+          <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+            <button type="button" data-ally-filter="pendiente" class="ally-filter-btn px-3 py-1 rounded-lg text-[11px] font-bold bg-brand-500 text-white">Pendientes</button>
+            <button type="button" data-ally-filter="aprobada" class="ally-filter-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300">Aprobadas</button>
+            <button type="button" data-ally-filter="rechazada" class="ally-filter-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300">Rechazadas</button>
+            <button type="button" data-ally-filter="todas" class="ally-filter-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300">Todas</button>
+          </div>
+        </div>
+        <div id="admin-aliados-list" class="space-y-3"></div>
+      </div>
+
+      <!-- 3. USUARIOS Y BANEOS -->
+      <div id="sec-usuarios" class="admin-section hidden bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 theme-surface">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-black text-slate-900 dark:text-white">Usuarios, Roles y Baneos</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Banea/desbanea cuentas, cambia roles, edita datos o elimina usuarios.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="search" id="admin-users-search" placeholder="Buscar nombre, correo o UID..." class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs outline-none focus:border-brand-500" />
+            <select id="admin-users-filter" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold outline-none focus:border-brand-500">
+              <option value="todos">Todos</option>
+              <option value="activos">Activos</option>
+              <option value="baneados">Baneados</option>
+              <option value="veterinaria">Veterinarias</option>
+              <option value="refugio">Refugios</option>
+              <option value="admin">Admins</option>
+            </select>
+          </div>
+        </div>
+        <div id="admin-users-list" class="space-y-3"></div>
+      </div>
+
+      <!-- 4. PUBLICACIONES -->
+      <div id="sec-publicaciones" class="admin-section hidden bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 theme-surface">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-black text-slate-900 dark:text-white">Gestión de Publicaciones</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Edita, resuelve o elimina cualquier reporte en <code>Publicaciones</code>.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="search" id="admin-posts-search" placeholder="Buscar título, colonia o autor..." class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs outline-none focus:border-brand-500" />
+            <select id="admin-posts-filter" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold outline-none focus:border-brand-500">
+              <option value="todos">Todos los tipos</option>
+              <option value="emergencia">Emergencia</option>
+              <option value="denuncia">Denuncia</option>
+              <option value="adopcion">Adopción</option>
+              <option value="general">General</option>
+            </select>
+          </div>
+        </div>
+        <div id="admin-posts-list" class="space-y-3"></div>
+      </div>
+
+      <!-- 5. ANIMALES Y BITÁCORAS -->
+      <div id="sec-animales" class="admin-section hidden bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 theme-surface">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-black text-slate-900 dark:text-white">Animales y Bitácoras</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Administra fichas (<code>Animales</code>), veterinaria asignada y entradas de <code>Bitacora_Animal</code>.</p>
+          </div>
+          <input type="search" id="admin-animals-search" placeholder="Buscar tipo, color, raza o ID..." class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs outline-none focus:border-brand-500" />
+        </div>
+        <div id="admin-animals-list" class="space-y-3"></div>
+      </div>
+
+      <!-- 6. CHATS UNIFICADOS (PERSONAS + MENSAJES EN UNA SOLA VISTA) -->
+      <div id="sec-chats" class="admin-section hidden bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 theme-surface">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-black text-slate-900 dark:text-white">Chats Unificados (Personas + Mensajes)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Vista unificada de participantes, bandejas y mensajes del nodo <code>Chats</code>.</p>
+          </div>
+          <input type="search" id="admin-chats-search" placeholder="Buscar participante o texto..." class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs outline-none focus:border-brand-500" />
+        </div>
+        <div id="admin-chats-list" class="space-y-3"></div>
+      </div>
+
+      <!-- 7. EXPLORADOR TOTAL DE TODOS LOS NODOS DE LA DB -->
+      <div id="sec-db-explorer" class="admin-section hidden bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 theme-surface">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-black text-slate-900 dark:text-white">Explorador Total de Base de Datos</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Visualiza, crea, edita o borra cualquier registro en cualquier nodo raíz.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="admin-db-node-select" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold outline-none focus:border-brand-500"></select>
+            <input type="search" id="admin-db-search" placeholder="Filtrar clave o JSON..." class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs outline-none focus:border-brand-500" />
+            <button type="button" id="btn-admin-db-new" class="px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition flex items-center gap-1.5">
+              <i class="fas fa-plus"></i> Nuevo registro
+            </button>
+          </div>
+        </div>
+        <div id="admin-db-records" class="space-y-2.5"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- MODAL UNIVERSAL: EDITAR / CREAR JSON DE CUALQUIER NODO -->
+  <div id="admin-json-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+    <div class="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl p-6 space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h3 id="json-modal-title" class="text-base font-black text-slate-900 dark:text-white">Editar registro en Firebase</h3>
+          <p id="json-modal-path" class="text-xs font-mono text-brand-600 dark:text-brand-400 truncate mt-0.5"></p>
+        </div>
+        <button type="button" id="btn-close-json-modal" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 flex items-center justify-center shrink-0">
+          <i class="fas fa-times text-xs"></i>
+        </button>
+      </div>
+
+      <div id="json-modal-newkey-wrap" class="hidden">
+        <label for="json-modal-newkey" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">ID / Clave del registro (déjalo vacío para generar automático)</label>
+        <input type="text" id="json-modal-newkey" placeholder="Ej. registro_01" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono outline-none focus:border-brand-500" />
+      </div>
+
+      <textarea id="json-modal-editor" rows="14" spellcheck="false" class="w-full flex-1 px-3.5 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-mono text-slate-800 dark:text-slate-100 outline-none focus:border-brand-500 resize-y"></textarea>
+
+      <p id="json-modal-error" class="hidden text-xs font-bold text-red-500"></p>
+
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" id="btn-cancel-json-modal" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+          Cancelar
+        </button>
+        <button type="button" id="btn-save-json-modal" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition">
+          <i class="fas fa-save mr-1"></i>Guardar en Firebase
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenedor de Toasts -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <script type="module" src="../Js/admin.js"></script>
+</body>
+</html>

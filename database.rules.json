@@ -1,0 +1,103 @@
+{
+  "rules": {
+    ".read": "auth != null && root.child('Usuarios/' + auth.uid + '/Rol').val() === 'Admin' && root.child('Usuarios/' + auth.uid + '/Baneado').val() !== true",
+    ".write": "auth != null && root.child('Usuarios/' + auth.uid + '/Rol').val() === 'Admin' && root.child('Usuarios/' + auth.uid + '/Baneado').val() !== true",
+    "Usuarios": {
+      ".read": true,
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && root.child('Usuarios/' + auth.uid + '/Baneado').val() !== true",
+        "Rol": {
+          ".validate": "root.child('Usuarios/' + auth.uid + '/Rol').val() === 'Admin' || (!data.exists() && newData.val() === 'Persona Normal') || (data.exists() && newData.val() === data.val())"
+        },
+        "Baneado": {
+          ".validate": "root.child('Usuarios/' + auth.uid + '/Rol').val() === 'Admin' || (!data.exists() && newData.val() === false) || (data.exists() && newData.val() === data.val())"
+        }
+      }
+    },
+    "Aliados": {
+      ".read": true,
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && root.child('Usuarios/' + auth.uid + '/Baneado').val() !== true",
+        "verificado": {
+          ".validate": "root.child('Usuarios/' + auth.uid + '/Rol').val() === 'Admin' || (!data.exists() && newData.val() === false) || (data.exists() && newData.val() === data.val())"
+        },
+        "estatusSolicitud": {
+          ".validate": "root.child('Usuarios/' + auth.uid + '/Rol').val() === 'Admin' || (!data.exists() && newData.val() === 'pendiente') || (data.exists() && (newData.val() === data.val() || (data.val() === 'rechazada' && newData.val() === 'pendiente')))"
+        }
+      }
+    },
+    "Publicaciones": {
+      ".read": true,
+      "$pubId": {
+        ".write": "auth != null && root.child('Usuarios/' + auth.uid + '/Baneado').val() !== true && ((!data.exists() && newData.child('autorUid').val() === auth.uid) || (data.exists() && data.child('autorUid').val() === auth.uid))"
+      }
+    },
+    "Animales": {
+      ".read": true,
+      "$animalId": {
+        ".write": "auth != null && root.child('Usuarios/' + auth.uid + '/Baneado').val() !== true && ((!data.exists() && newData.child('creadoPorUid').val() === auth.uid) || (data.exists() && (data.child('creadoPorUid').val() === auth.uid || data.child('custodiaUid').val() === auth.uid || data.child('hogarAsignadoUid').val() === auth.uid || root.child('Usuarios/' + auth.uid + '/Rol').val() === 'Refugio' || (root.child('Usuarios/' + auth.uid + '/Rol').val() === 'Veterinaria' && (data.child('veterinariaAsignadaUid').val() === auth.uid || (!data.child('veterinariaAsignadaUid').exists() && newData.child('veterinariaAsignadaUid').val() === auth.uid && (data.child('estadoSalud').val() !== 'sano' || data.child('veterinariasQueAyudaron/' + auth.uid).val() === true)))) || ((root.child('Usuarios/' + auth.uid + '/Hogar_Temporal').val() === true || root.child('Usuarios/' + auth.uid + '/Hogar_Transito').val() === true || root.child('Usuarios/' + auth.uid + '/Rol').val() === 'Refugio') && !data.child('hogarAsignadoUid').exists() && newData.child('hogarAsignadoUid').val() === auth.uid && data.child('estadoSalud').val() === 'sano' && !data.child('veterinariaAsignadaUid').exists()))))",
+        "veterinariaAsignadaUid": {
+          ".validate": "root.child('Usuarios/' + auth.uid + '/Rol').val() === 'Admin' || (!data.exists() && (!newData.exists() || (newData.val() === auth.uid && root.child('Usuarios/' + auth.uid + '/Rol').val() === 'Veterinaria'))) || (data.exists() && (data.val() === newData.val() || (data.val() === auth.uid && !newData.exists())))"
+        },
+        "hogarAsignadoUid": {
+          ".validate": "root.child('Usuarios/' + auth.uid + '/Rol').val() === 'Admin' || (!data.exists() && (!newData.exists() || newData.val() === auth.uid)) || (data.exists() && (data.val() === newData.val() || (data.val() === auth.uid && !newData.exists())))"
+        }
+      }
+    },
+    "Bitacora_Animal": {
+      ".read": true,
+      "$animalId": {
+        "$regId": {
+          ".write": "auth != null && root.child('Usuarios/' + auth.uid + '/Baneado').val() !== true && !data.exists() && (root.child('Animales/' + $animalId + '/creadoPorUid').val() === auth.uid || root.child('Animales/' + $animalId + '/custodiaUid').val() === auth.uid || root.child('Animales/' + $animalId + '/hogarAsignadoUid').val() === auth.uid || root.child('Usuarios/' + auth.uid + '/Rol').val() === 'Refugio' || (root.child('Usuarios/' + auth.uid + '/Rol').val() === 'Veterinaria' && root.child('Animales/' + $animalId + '/veterinariaAsignadaUid').val() === auth.uid))"
+        }
+      }
+    },
+    "Seguidores_Animal": {
+      ".read": true,
+      "$animalId": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && root.child('Usuarios/' + auth.uid + '/Baneado').val() !== true"
+        }
+      }
+    },
+    "Postulaciones_Adopcion": {
+      "$pubId": {
+        ".read": "auth != null && root.child('Publicaciones/' + $pubId + '/autorUid').val() === auth.uid",
+        "$postId": {
+          ".read": "auth != null && (data.child('postulanteUid').val() === auth.uid || root.child('Publicaciones/' + $pubId + '/autorUid').val() === auth.uid)",
+          ".write": "auth != null && root.child('Usuarios/' + auth.uid + '/Baneado').val() !== true && ((!data.exists() && newData.child('postulanteUid').val() === auth.uid) || (data.exists() && root.child('Publicaciones/' + $pubId + '/autorUid').val() === auth.uid))"
+        }
+      }
+    },
+    "Notificaciones": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$notifId": {
+          ".write": "auth != null && root.child('Usuarios/' + auth.uid + '/Baneado').val() !== true && (auth.uid === $uid || !data.exists())"
+        }
+      }
+    },
+    "Chats": {
+      "conversaciones": {
+        "$chatId": {
+          ".read": "auth != null && (!data.exists() || data.child('participantes/' + auth.uid).val() === true)",
+          ".write": "auth != null && root.child('Usuarios/' + auth.uid + '/Baneado').val() !== true && ((!data.exists() && newData.child('participantes/' + auth.uid).val() === true) || data.child('participantes/' + auth.uid).val() === true)",
+          "mensajes": {
+            "$msgId": {
+              ".validate": "root.child('Usuarios/' + auth.uid + '/Rol').val() === 'Admin' || (!data.exists() && newData.child('remitenteUid').val() === auth.uid)"
+            }
+          }
+        }
+      },
+      "bandejas": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$chatId": {
+            ".read": "auth != null && (auth.uid === $uid || root.child('Chats/conversaciones/' + $chatId + '/participantes/' + auth.uid).val() === true)",
+            ".write": "auth != null && root.child('Usuarios/' + auth.uid + '/Baneado').val() !== true && (auth.uid === $uid || root.child('Chats/conversaciones/' + $chatId + '/participantes/' + auth.uid).val() === true)"
+          }
+        }
+      }
+    }
+  }
+}

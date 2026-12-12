@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es" data-accent="orange">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ajustes — G.A.R.R.A</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <!-- Estilos específicos -->
+  <link rel="stylesheet" href="../Css/ajustes.css" />
+
+  <!-- Configuración compartida de Tailwind + aplicación inmediata del tema -->
+  <script src="../Js/theme.js"></script>
+
+  <script type="module" src="../Js/ajustes.js"></script>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 min-h-screen font-sans text-slate-800 dark:text-slate-100 antialiased">
+
+  <!-- =====================================================================
+       HEADER SUPERIOR FIJO
+       ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 theme-surface">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Marca y título -->
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="index.html" class="flex items-center gap-2.5 group shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-brand-500 text-white flex items-center justify-center shadow-sm group-hover:bg-brand-600 transition-colors">
+            <i class="fas fa-paw text-base"></i>
+          </div>
+          <div class="leading-tight">
+            <span class="font-black text-base sm:text-lg tracking-wider text-slate-900 dark:text-white block">G.A.R.R.A</span>
+          </div>
+        </a>
+        <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-400 border border-brand-100 dark:border-brand-500/30">
+          <i class="fas fa-sliders text-[10px]"></i> Ajustes de la página
+        </span>
+      </div>
+
+      <!-- Volver -->
+      <div class="flex items-center gap-2.5">
+        <a href="index.html" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+          <i class="fas fa-arrow-left text-[11px]"></i>
+          <span>Volver al inicio</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       CONTENEDOR PRINCIPAL (AJUSTES PÚBLICOS DE LA PÁGINA)
+       ===================================================================== -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="flex flex-col lg:flex-row gap-6 items-start">
+
+      <!-- Navegación móvil/tablet -->
+      <nav aria-label="Navegación rápida de ajustes" class="lg:hidden w-full overflow-x-auto no-scrollbar pb-1">
+        <div class="flex items-center gap-2 min-w-max">
+          <a href="#sec-apariencia" data-nav-target="sec-apariencia" class="mobile-pill active inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300">
+            <i class="fas fa-palette"></i> Apariencia y Tema
+          </a>
+          <a href="#sec-alertas" data-nav-target="sec-alertas" class="mobile-pill inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300">
+            <i class="fas fa-bell"></i> Alertas y Ubicación
+          </a>
+        </div>
+      </nav>
+
+      <!-- Sidebar izquierda en escritorio -->
+      <aside class="hidden lg:block w-64 shrink-0 lg:sticky lg:top-24">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-4 theme-surface">
+          <div class="px-3 pb-3 mb-2 border-b border-slate-100 dark:border-slate-800">
+            <h1 class="text-lg font-black text-slate-900 dark:text-white">Ajustes</h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Preferencias visuales y de tu colonia</p>
+          </div>
+
+          <nav aria-label="Menú lateral de ajustes" class="space-y-1">
+            <a href="#sec-apariencia" data-nav-target="sec-apariencia" class="sidebar-link active flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70">
+              <i class="fas fa-palette sidebar-icon w-4 text-center text-slate-400"></i>
+              <span>Apariencia y Tema</span>
+            </a>
+            <a href="#sec-alertas" data-nav-target="sec-alertas" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70">
+              <i class="fas fa-bell sidebar-icon w-4 text-center text-slate-400"></i>
+              <span>Alertas y Ubicación</span>
+            </a>
+          </nav>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+            <a href="mi-perfil.html" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-[11px] font-bold text-brand-600 dark:text-brand-400 bg-brand-50/70 dark:bg-brand-500/10 hover:bg-brand-100/80 dark:hover:bg-brand-500/20 transition-colors">
+              <i class="fas fa-user-circle"></i>
+              <span>Ir a Mi Perfil</span>
+            </a>
+            <button type="button" id="btn-reset-demo" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              <i class="fas fa-rotate-left"></i>
+              <span>Restablecer preferencias</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ===================================================================
+           ÁREA DE CONTENIDO PRINCIPAL (SOLO AJUSTES DE LA PÁGINA)
+           =================================================================== -->
+      <main class="flex-1 w-full space-y-6">
+
+        <!-- ===============================================================
+             SECCIÓN 1: APARIENCIA Y TEMA
+             =============================================================== -->
+        <section id="sec-apariencia" class="settings-section bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-5 sm:p-6 theme-surface lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                <i class="fas fa-palette text-brand-500"></i>
+                <span>Apariencia y Tema</span>
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Personaliza el modo visual y el color principal de toda la interfaz.</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 rounded-full self-start sm:self-auto">
+              <i class="fas fa-check-circle text-[10px]"></i> Guardado automático
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <!-- Modo Claro / Oscuro -->
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-brand-100 dark:bg-brand-500/20 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
+                  <i id="dark-mode-icon" class="fas fa-sun text-base"></i>
+                </div>
+                <div>
+                  <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Modo de pantalla</p>
+                  <p id="dark-mode-label" class="text-[11px] text-slate-500 dark:text-slate-400">Modo Claro activo</p>
+                </div>
+              </div>
+
+              <button type="button" id="toggle-dark-mode" role="switch" aria-checked="false" aria-label="Alternar modo claro y modo oscuro" class="relative inline-flex h-7 w-13 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent bg-slate-300 dark:bg-brand-500 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-400 focus:ring-offset-2 dark:focus:ring-offset-slate-900 px-0.5" style="width: 52px;">
+                <span id="toggle-dark-knob" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-transform translate-x-0"></span>
+              </button>
+            </div>
+
+            <!-- Color de acento -->
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+              <div class="flex items-center justify-between mb-3">
+                <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Color de acento</p>
+                <span id="accent-name-label" class="text-[11px] font-semibold text-brand-600 dark:text-brand-400">Naranja G.A.R.R.A</span>
+              </div>
+              <div class="flex items-center gap-3.5 flex-wrap">
+                <button type="button" data-accent-btn="orange" aria-label="Color Naranja" aria-pressed="true" title="Naranja G.A.R.R.A" class="w-9 h-9 rounded-full bg-orange-500 ring-2 ring-offset-2 ring-orange-500 dark:ring-offset-slate-900 transition-transform hover:scale-110 flex items-center justify-center text-white text-xs">
+                  <i class="fas fa-check"></i>
+                </button>
+                <button type="button" data-accent-btn="blue" aria-label="Color Azul" aria-pressed="false" title="Azul Cielo" class="w-9 h-9 rounded-full bg-blue-500 ring-offset-2 dark:ring-offset-slate-900 transition-transform hover:scale-110 flex items-center justify-center text-white text-xs">
+                  <i class="fas fa-check hidden"></i>
+                </button>
+                <button type="button" data-accent-btn="green" aria-label="Color Verde" aria-pressed="false" title="Verde Parque" class="w-9 h-9 rounded-full bg-green-500 ring-offset-2 dark:ring-offset-slate-900 transition-transform hover:scale-110 flex items-center justify-center text-white text-xs">
+                  <i class="fas fa-check hidden"></i>
+                </button>
+                <button type="button" data-accent-btn="purple" aria-label="Color Morado" aria-pressed="false" title="Morado Comunidad" class="w-9 h-9 rounded-full bg-purple-500 ring-offset-2 dark:ring-offset-slate-900 transition-transform hover:scale-110 flex items-center justify-center text-white text-xs">
+                  <i class="fas fa-check hidden"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             SECCIÓN 2: ALERTAS Y UBICACIÓN
+             =============================================================== -->
+        <section id="sec-alertas" class="settings-section hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-5 sm:p-6 theme-surface lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto">
+          <div class="pb-4 mb-5 border-b border-slate-100 dark:border-slate-800">
+            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <i class="fas fa-bell text-brand-500"></i>
+              <span>Alertas y Ubicación</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Elige tu zona base y qué tipo de avisos comunitarios quieres ver.</p>
+          </div>
+
+          <form id="form-alertas" class="space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <!-- Colonia / CP -->
+              <div>
+                <label for="input-colonia" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Colonia o Código Postal base</label>
+                <div class="relative">
+                  <i class="fas fa-location-dot absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-500 text-sm"></i>
+                  <input type="text" id="input-colonia" placeholder="Ej. Col. Centro / C.P. 97000" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" />
+                </div>
+              </div>
+
+              <!-- Slider de radio (500 m a 5 km) -->
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                <div class="flex items-center justify-between mb-2">
+                  <label for="range-radio" class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Radio de búsqueda</label>
+                  <span id="radio-display" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-400">2.5 km</span>
+                </div>
+                <input type="range" id="range-radio" min="500" max="5000" step="250" value="2500" class="range-accent" />
+                <div class="flex items-center justify-between text-[11px] font-semibold text-slate-400 mt-1.5">
+                  <span>500 m</span>
+                  <span>2.5 km</span>
+                  <span>5 km</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Filtros de notificación -->
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-3">Filtros de notificación</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer">
+                  <input type="checkbox" id="chk-notif-extravios" class="accent-control w-4 h-4 mt-0.5 rounded" />
+                  <div>
+                    <span class="block text-xs font-bold text-slate-800 dark:text-slate-100">Extravíos urgentes cercanos</span>
+                    <span class="block text-[11px] text-slate-500 dark:text-slate-400">Mascotas perdidas dentro de tu radio.</span>
+                  </div>
+                </label>
+
+                <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer">
+                  <input type="checkbox" id="chk-notif-adopciones" class="accent-control w-4 h-4 mt-0.5 rounded" />
+                  <div>
+                    <span class="block text-xs font-bold text-slate-800 dark:text-slate-100">Adopciones locales</span>
+                    <span class="block text-[11px] text-slate-500 dark:text-slate-400">Nuevos rescates buscando hogar.</span>
+                  </div>
+                </label>
+
+                <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer">
+                  <input type="checkbox" id="chk-notif-mensajes" class="accent-control w-4 h-4 mt-0.5 rounded" />
+                  <div>
+                    <span class="block text-xs font-bold text-slate-800 dark:text-slate-100">Mensajes y respuestas</span>
+                    <span class="block text-[11px] text-slate-500 dark:text-slate-400">Avistamientos y comentarios en tus reportes.</span>
+                  </div>
+                </label>
+
+                <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer">
+                  <input type="checkbox" id="chk-notif-correo" class="accent-control w-4 h-4 mt-0.5 rounded" />
+                  <div>
+                    <span class="block text-xs font-bold text-slate-800 dark:text-slate-100">Recibir notificaciones al correo</span>
+                    <span class="block text-[11px] text-slate-500 dark:text-slate-400">Resumen de alertas importantes por email.</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div class="flex justify-end pt-1">
+              <button type="submit" class="inline-flex items-center gap-2 bg-brand-500 hover:bg-brand-600 text-white font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition-colors">
+                <i class="fas fa-floppy-disk"></i>
+                <span>Guardar Alertas</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Contenedor de notificaciones Toast -->
+  <div id="toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es" data-accent="orange">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mis Publicaciones — G.A.R.R.A</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <!-- Estilos compartidos -->
+  <link rel="stylesheet" href="../Css/ajustes.css" />
+
+  <!-- Configuración compartida de Tailwind + aplicación inmediata del tema -->
+  <script src="../Js/theme.js"></script>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 min-h-screen font-sans text-slate-800 dark:text-slate-100 antialiased">
+
+  <!-- HEADER SUPERIOR -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 theme-surface">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="index.html" class="flex items-center gap-2.5 group shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-brand-500 text-white flex items-center justify-center shadow-sm group-hover:bg-brand-600 transition-colors">
+            <i class="fas fa-paw text-base"></i>
+          </div>
+          <span class="font-black text-base sm:text-lg tracking-wider text-slate-900 dark:text-white">G.A.R.R.A</span>
+        </a>
+        <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-400 border border-brand-100 dark:border-brand-500/30">
+          <i class="fas fa-folder-open text-[10px]"></i> Mis Publicaciones
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <a href="mi-perfil.html" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+          <i class="fas fa-user text-[11px]"></i>
+          <span class="hidden sm:inline">Mi Perfil</span>
+        </a>
+        <a href="ajustes.html" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+          <i class="fas fa-sliders text-[11px]"></i>
+          <span class="hidden sm:inline">Ajustes</span>
+        </a>
+        <a href="index.html" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+          <i class="fas fa-arrow-left text-[11px]"></i>
+          <span>Volver al feed</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Aviso si no hay sesión iniciada -->
+    <section id="posts-guest-notice" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-3 shadow-sm">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-brand-100 dark:bg-brand-500/20 text-brand-600 dark:text-brand-400 flex items-center justify-center text-xl">
+        <i class="fas fa-lock"></i>
+      </div>
+      <h2 class="text-lg font-black text-slate-900 dark:text-white">Inicia sesión para ver tus publicaciones</h2>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+        Aquí podrás consultar tus reportes activos, adopciones publicadas y marcar casos como resueltos.
+      </p>
+      <a href="index.html?login=1" class="inline-flex items-center gap-2 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-sm transition-colors">
+        <i class="fas fa-sign-in-alt"></i>
+        <span>Ir a iniciar sesión</span>
+      </a>
+    </section>
+
+    <!-- Panel de Mis Publicaciones (visible para usuario autenticado) -->
+    <div id="posts-authenticated-view" class="space-y-6">
+      <!-- Encabezado y resumen -->
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <i class="fas fa-folder-open text-brand-500"></i>
+            <span>Mis Publicaciones Activas</span>
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Administra los reportes y adopciones que publicaste. Tus avisos aparecen aquí y no se mezclan con el panel lateral del feed general.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="px-3.5 py-2 rounded-xl bg-brand-50 dark:bg-brand-500/15 border border-brand-100 dark:border-brand-500/30 text-center">
+            <span id="count-active-posts" class="block text-lg font-black text-brand-600 dark:text-brand-400 leading-none">0</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Activas</span>
+          </div>
+          <div class="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-100 dark:border-emerald-500/30 text-center">
+            <span id="count-resolved-posts" class="block text-lg font-black text-emerald-600 dark:text-emerald-400 leading-none">0</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Resueltas</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filtros de estado -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex items-center gap-1.5 bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <button type="button" data-post-filter="activas" class="post-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-500 text-white transition">
+            Activas
+          </button>
+          <button type="button" data-post-filter="resueltas" class="post-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            Resueltas
+          </button>
+          <button type="button" data-post-filter="todas" class="post-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            Todas
+          </button>
+        </div>
+
+        <a href="index.html" class="inline-flex items-center gap-2 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs px-4 py-2 rounded-xl shadow-sm transition">
+          <i class="fas fa-plus"></i>
+          <span>Crear nueva publicación</span>
+        </a>
+      </div>
+
+      <!-- Listado de publicaciones -->
+      <section id="my-posts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></section>
+
+      <!-- Estado vacío -->
+      <section id="my-posts-empty" class="hidden bg-white dark:bg-slate-900 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 p-10 text-center space-y-2">
+        <i class="fas fa-paw text-3xl text-brand-400"></i>
+        <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200">No hay publicaciones en esta categoría</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Cuando publiques un reporte de extravío o adopción, aparecerá aquí para que puedas gestionarlo.</p>
+      </section>
+    </div>
+  </main>
+
+  <!-- Contenedor de Toast -->
+  <div id="toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <script type="module" src="../Js/mis-publicaciones.js"></script>
+</body>
+</html>

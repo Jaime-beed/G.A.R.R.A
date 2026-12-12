@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="es" data-accent="orange">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>G.A.R.R.A</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Leaflet.js (Mapa Interactivo gratuito con OpenStreetMap) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Estilos globales y tema dinámico -->
+  <link rel="stylesheet" href="../Css/ajustes.css">
+  <link rel="stylesheet" href="../Css/styles.css">
+
+  <!-- Configuración compartida de Tailwind + aplicación inmediata del tema -->
+  <script src="../Js/theme.js"></script>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 min-h-screen font-sans text-slate-800 dark:text-slate-100 antialiased">
+
+  <!-- =========================================================================
+       VISTA PRINCIPAL: FEED COMUNITARIO (SIEMPRE VISIBLE AL ENTRAR)
+       ========================================================================= -->
+  <div id="app-main" class="min-h-screen flex flex-col">
+
+    <!-- 1. BARRA DE NAVEGACIÓN SUPERIOR (HEADER) -->
+    <header class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-4 shadow-sm theme-surface">
+      <!-- Logo -->
+      <a href="index.html" class="flex items-center gap-2.5 group">
+        <div class="w-10 h-10 rounded-xl bg-brand-500 group-hover:bg-brand-600 flex items-center justify-center text-white text-xl shadow-sm transition">
+          <i class="fas fa-paw"></i>
+        </div>
+        <div class="leading-tight">
+          <span class="font-black text-slate-900 dark:text-white text-lg tracking-wider block">G.A.R.R.A</span>
+          <span class="font-semibold text-slate-500 dark:text-slate-400 text-[10px] block -mt-0.5">Red comunitaria animal</span>
+        </div>
+      </a>
+
+      <!-- Buscador global (público) -->
+      <div class="flex-1 max-w-md mx-auto w-full order-3 md:order-2">
+        <div class="relative flex items-center">
+          <input type="text" id="dash-search-input" placeholder="Buscar raza, color o palabra clave..."
+            class="w-full pl-4 pr-10 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 rounded-xl focus:outline-none focus:border-brand-500 focus:bg-white dark:focus:bg-slate-800 transition">
+          <i class="fas fa-search absolute right-3.5 text-slate-400"></i>
+        </div>
+      </div>
+
+      <!-- Controles derechos: Filtro de colonias/radio + Ajustes + Sesión -->
+      <div class="flex items-center gap-2.5 sm:gap-3 order-2 md:order-3">
+        <!-- Selector buscable de Barrios/Colonias por C.P. + Radio + GPS automático (al lado de la barra de búsqueda) -->
+        <div class="relative flex items-center bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-200 gap-2" id="colonia-picker-container">
+          <button type="button" id="btn-colonia-picker" class="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-100 hover:text-brand-600 dark:hover:text-brand-400 transition max-w-[165px]">
+            <i class="fas fa-map-marker-alt text-brand-500 shrink-0"></i>
+            <span id="dash-colonia-label" class="truncate">Todas las colonias</span>
+            <span id="gps-live-dot" title="GPS sincronizado automáticamente" class="hidden w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+            <i class="fas fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>
+          </button>
+
+          <span class="hidden sm:inline-block h-4 w-px bg-slate-200 dark:bg-slate-700"></span>
+          <select id="dash-radius-select" aria-label="Radio de cercanía" class="bg-transparent font-semibold text-slate-600 dark:text-slate-300 focus:outline-none cursor-pointer">
+            <option value="all" selected class="bg-white dark:bg-slate-900">Sin límite</option>
+            <option value="1" class="bg-white dark:bg-slate-900">1 km</option>
+            <option value="3" class="bg-white dark:bg-slate-900">3 km</option>
+            <option value="5" class="bg-white dark:bg-slate-900">5 km</option>
+            <option value="10" class="bg-white dark:bg-slate-900">10 km</option>
+          </select>
+
+          <!-- Panel desplegable: C.P. + buscador + lista de todos los barrios del municipio -->
+          <div id="colonia-picker-dropdown" class="hidden absolute right-0 top-full mt-2 w-80 max-w-[90vw] bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-3.5 z-40 space-y-2.5">
+            <div class="flex items-center gap-2">
+              <div class="relative flex-1">
+                <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">C.P.</span>
+                <input type="text" id="feed-cp-input" inputmode="numeric" maxlength="5" placeholder="Ej. 97860" class="w-full pl-9 pr-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold outline-none focus:border-brand-500" />
+              </div>
+              <button type="button" id="btn-detect-location" title="Actualizar ubicación con GPS ahora" class="px-2.5 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-500/15 hover:bg-brand-100 text-brand-600 dark:text-brand-400 text-xs font-bold flex items-center gap-1 transition shrink-0">
+                <i class="fas fa-location-crosshairs"></i>
+                <span>GPS</span>
+              </button>
+            </div>
+
+            <div class="relative">
+              <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
+              <input type="search" id="feed-colonia-search" placeholder="Buscar barrio o colonia..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs outline-none focus:border-brand-500" />
+            </div>
+
+            <p id="feed-cp-status" class="text-[11px] text-slate-500 dark:text-slate-400 px-1">GPS automático activo o ingresa un C.P. para ver barrios.</p>
+
+            <ul id="feed-colonia-list" class="max-h-56 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-100 dark:border-slate-800"></ul>
+          </div>
+        </div>
+
+        <!-- Ajustes (visible para TODOS los usuarios, sin necesidad de registrarse) -->
+        <a href="ajustes.html" id="header-open-settings" title="Ajustes" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition">
+          <i class="fas fa-cog text-slate-500 dark:text-slate-400"></i>
+          <span class="hidden sm:inline">Ajustes</span>
+        </a>
+
+        <!-- Estado INVITADO: Botón para abrir modal de Inicio de Sesión / Registro -->
+        <div id="guest-auth-actions" class="flex items-center gap-2">
+          <button type="button" id="btn-open-auth" class="bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-sm transition flex items-center gap-2">
+            <i class="fas fa-sign-in-alt text-xs"></i>
+            <span>Iniciar sesión</span>
+          </button>
+        </div>
+
+        <!-- Estado AUTENTICADO: Chat interno + Campana con bandeja real + Menú de Perfil -->
+        <div id="user-auth-actions" class="hidden items-center gap-2.5 sm:gap-3">
+          <!-- Botón de Chat Interno en tiempo real -->
+          <button type="button" id="dash-chat-btn" class="relative w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition" aria-label="Chat interno" title="Chat interno">
+            <i class="fas fa-comments"></i>
+            <span id="dash-chat-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-600 text-white text-[10px] font-black flex items-center justify-center border-2 border-white dark:border-slate-900">0</span>
+          </button>
+
+          <!-- Campana de notificaciones en tiempo real -->
+          <div class="relative" id="dash-notif-container">
+            <button type="button" id="dash-notif-btn" class="relative w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition" aria-label="Notificaciones">
+              <i class="fas fa-bell"></i>
+              <span id="dash-notif-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center border-2 border-white dark:border-slate-900">0</span>
+            </button>
+
+            <div id="dash-notif-dropdown" class="hidden absolute right-0 mt-2 w-80 max-w-[90vw] bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden z-40">
+              <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                <h4 class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white">Notificaciones</h4>
+                <button type="button" id="btn-mark-all-notifs-read" class="text-[11px] font-bold text-brand-600 dark:text-brand-400 hover:underline">Marcar leídas</button>
+              </div>
+              <ul id="dash-notif-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800"></ul>
+              <div id="dash-notif-empty" class="p-6 text-center text-xs text-slate-400">
+                <i class="fas fa-bell-slash text-lg mb-1 block"></i>
+                No tienes notificaciones por ahora.
+              </div>
+            </div>
+          </div>
+
+          <!-- Menú de Perfil -->
+          <div class="relative" id="dash-profile-container">
+            <button type="button" id="dash-profile-btn" class="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              <div class="w-10 h-10 rounded-full bg-brand-100 dark:bg-brand-500/20 border-2 border-brand-500 flex items-center justify-center overflow-hidden">
+                <img id="dash-user-avatar" src="" alt="Avatar" class="w-full h-full object-cover hidden">
+                <i id="dash-user-icon" class="fas fa-user text-brand-500 text-lg"></i>
+              </div>
+              <div class="text-left hidden sm:block">
+                <h3 id="dash-user-name" class="text-xs font-extrabold text-slate-800 dark:text-slate-100 leading-tight">Vecino</h3>
+                <span id="dash-user-role" class="hidden bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-400 text-[10px] px-1.5 py-0.5 rounded font-bold"></span>
+              </div>
+              <i class="fas fa-chevron-down text-xs text-slate-400"></i>
+            </button>
+
+            <!-- Dropdown de perfil (sin bloque de correo) con Historial, Directorio, Panel Admin, Mi Perfil y Ajustes -->
+            <div id="dash-profile-dropdown" class="hidden absolute right-0 mt-2 w-60 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 py-2 z-40">
+              <a href="mi-perfil.html" id="btn-open-profile" class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
+                <i class="fas fa-user text-brand-500 w-4 text-center"></i> Mi Perfil
+              </a>
+              <button type="button" id="btn-menu-historial" class="w-full text-left flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
+                <i class="fas fa-clipboard-list text-brand-500 w-4 text-center"></i> Historial de Animales
+              </button>
+              <button type="button" id="btn-menu-vecinos" class="w-full text-left flex items-center justify-between gap-2 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
+                <span class="flex items-center gap-2.5">
+                  <i class="fas fa-users text-brand-500 w-4 text-center"></i> Directorio de Vecinos
+                </span>
+                <span id="neighbors-tab-count" class="px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-500 dark:text-slate-400">0</span>
+              </button>
+              <a href="admin.html" id="btn-open-admin" class="hidden flex items-center gap-2.5 px-4 py-2 text-xs font-bold text-brand-600 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-500/10">
+                <i class="fas fa-shield-halved w-4 text-center"></i> Panel Administrador
+              </a>
+              <button type="button" id="btn-menu-role-tour" class="hidden w-full text-left flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30">
+                <i class="fas fa-compass w-4 text-center"></i> Guía de mi rol
+              </button>
+              <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
+              <a href="ajustes.html" id="btn-open-settings" class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
+                <i class="fas fa-cog text-slate-400 w-4 text-center"></i> Ajustes de la página
+              </a>
+              <button id="btn-logout" type="button" class="w-full text-left flex items-center gap-2.5 px-4 py-2 text-xs font-bold text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40">
+                <i class="fas fa-sign-out-alt w-4 text-center"></i> Cerrar Sesión
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENEDOR OPERATIVO CENTRAL -->
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 space-y-6 flex-1">
+
+      <!-- 2. ACCESOS RÁPIDOS + PESTAÑAS PRINCIPALES (Alertas Activas / Adopciones Locales / Mapa) -->
+      <section class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 theme-surface">
+        <button type="button" id="btn-open-publish" class="bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 shrink-0">
+          <i class="fas fa-plus"></i>
+          <span>Publicar</span>
+        </button>
+
+        <!-- Filtros principales del Feed (Alertas Activas / Adopciones Locales / Mapa) -->
+        <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto bg-slate-100/80 dark:bg-slate-800/80 p-1 rounded-xl" aria-label="Filtros del feed">
+          <button type="button" data-tab="alertas" class="dash-tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-sm whitespace-nowrap transition">
+            Alertas Activas
+          </button>
+          <button type="button" data-tab="adopciones" class="dash-tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white whitespace-nowrap transition">
+            Adopciones Locales
+          </button>
+          <button type="button" data-tab="mapa" class="dash-tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white whitespace-nowrap transition">
+            Mapa Interactivo
+          </button>
+        </nav>
+
+        <button type="button" id="btn-my-posts" class="bg-white dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 border border-slate-300 dark:border-slate-700 hover:border-brand-400 font-bold text-sm px-5 py-2.5 rounded-xl transition flex items-center gap-2 ml-auto shrink-0">
+          <i class="fas fa-folder-open text-brand-500"></i>
+          <span>Mis publicaciones</span>
+        </button>
+      </section>
+
+      <!-- 3. FEED COMUNITARIO Y 4. PANEL LATERAL -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- ZONA 3: FEED COMUNITARIO (8 COLUMNAS EN ESCRITORIO) -->
+        <section class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 theme-surface">
+          <!-- Contenido Pestaña 1: Alertas Activas (solo Veterinarias, Denuncias y Emergencias/Urgentes de Firebase) -->
+          <div id="dash-tab-alertas" class="dash-tab-content grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div id="feed-alertas-empty" class="col-span-full border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center space-y-2">
+              <i class="fas fa-bullhorn text-3xl text-brand-400"></i>
+              <h4 class="font-bold text-slate-700 dark:text-slate-200 text-sm">No hay alertas activas por ahora</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Aquí aparecerán las emergencias, denuncias y publicaciones de veterinarias registradas en G.A.R.R.A.</p>
+            </div>
+          </div>
+
+          <!-- Contenido Pestaña 2: Adopciones Locales (solo publicaciones reales de Firebase) -->
+          <div id="dash-tab-adopciones" class="dash-tab-content hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div id="feed-adopciones-empty" class="col-span-full border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center space-y-2">
+              <i class="fas fa-paw text-3xl text-brand-400"></i>
+              <h4 class="font-bold text-slate-700 dark:text-slate-200 text-sm">No hay adopciones disponibles por ahora</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Cuando alguien publique una mascota sana en adopción, aparecerá aquí.</p>
+            </div>
+          </div>
+
+          <!-- Contenido Vista: Historial Público de Animales (desde menú de perfil o tarjetas) -->
+          <div id="dash-tab-historial" class="dash-tab-content hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div class="flex items-center gap-2.5">
+                <button type="button" data-back-to-feed="alertas" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 transition">
+                  <i class="fas fa-arrow-left mr-1"></i>Feed
+                </button>
+                <h3 class="text-sm font-black text-slate-900 dark:text-white">Historial de Animales</h3>
+              </div>
+              <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                <button type="button" data-history-filter="todos" class="history-filter-btn px-3 py-1 rounded-lg text-[11px] font-bold bg-brand-500 text-white transition">
+                  Todos
+                </button>
+                <button type="button" data-history-filter="siguiendo" class="history-filter-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700 transition">
+                  Siguiendo (<span id="following-animals-count">0</span>)
+                </button>
+              </div>
+            </div>
+
+            <div id="animal-history-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+
+            <div id="animal-history-empty" class="hidden border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center space-y-2">
+              <i class="fas fa-clipboard-list text-3xl text-brand-400"></i>
+              <h4 class="font-bold text-slate-700 dark:text-slate-200 text-sm">Aún no hay casos en esta vista</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Cuando alguien registre un animal en una publicación, su bitácora pública aparecerá aquí.</p>
+            </div>
+          </div>
+
+          <!-- Contenido Vista: Directorio de Vecinos (desde menú de perfil) -->
+          <div id="dash-tab-vecinos" class="dash-tab-content hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div class="flex items-center gap-2.5">
+                <button type="button" data-back-to-feed="alertas" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 transition">
+                  <i class="fas fa-arrow-left mr-1"></i>Feed
+                </button>
+                <h3 class="text-sm font-black text-slate-900 dark:text-white">Directorio de Vecinos</h3>
+              </div>
+              <div class="inline-flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                <button type="button" data-neighbor-filter="todos" class="neighbor-filter-btn px-3 py-1 rounded-lg text-[11px] font-bold bg-brand-500 text-white transition">
+                  Todos
+                </button>
+                <button type="button" data-neighbor-filter="hogar" class="neighbor-filter-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700 transition">
+                  Hogar Temporal
+                </button>
+                <button type="button" data-neighbor-filter="veterinaria" class="neighbor-filter-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700 transition">
+                  Veterinarias
+                </button>
+                <button type="button" data-neighbor-filter="refugio" class="neighbor-filter-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700 transition">
+                  Refugios
+                </button>
+              </div>
+            </div>
+
+            <div id="neighbors-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+
+            <div id="neighbors-empty" class="hidden border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center space-y-2">
+              <i class="fas fa-users text-3xl text-brand-400"></i>
+              <h4 class="font-bold text-slate-700 dark:text-slate-200 text-sm">No se encontraron vecinos con ese filtro</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Prueba cambiando la colonia seleccionada arriba o el filtro de categoría.</p>
+            </div>
+          </div>
+
+          <!-- Contenido Pestaña: Mapa Interactivo en tiempo real (Leaflet + OpenStreetMap) -->
+          <div id="dash-tab-mapa" class="dash-tab-content hidden space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5" id="map-layer-filters">
+                <button type="button" data-map-layer="urgentes" class="map-layer-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-red-600 text-white shadow-sm transition">
+                  <i class="fas fa-bolt text-[10px]"></i>Urgentes / Denuncias
+                </button>
+                <button type="button" data-map-layer="adopciones" class="map-layer-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-brand-500 text-white shadow-sm transition">
+                  <i class="fas fa-paw text-[10px]"></i>Adopciones
+                </button>
+                <button type="button" data-map-layer="aliados" class="map-layer-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-blue-600 text-white shadow-sm transition">
+                  <i class="fas fa-stethoscope text-[10px]"></i>Veterinarias / Refugios
+                </button>
+                <button type="button" data-map-layer="hogares" class="map-layer-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-600 text-white shadow-sm transition">
+                  <i class="fas fa-house-user text-[10px]"></i>Hogares Temporales
+                </button>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <span id="dash-map-radius-text" class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Toda la comunidad</span>
+                <button type="button" id="btn-map-center-me" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-brand-500 text-xs font-bold text-slate-700 dark:text-slate-200 transition">
+                  <i class="fas fa-location-crosshairs text-brand-500"></i>
+                  <span>Centrar en mí</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/70">
+              <div id="garra-interactive-map" class="w-full h-[430px] sm:h-[500px] z-0"></div>
+              <div id="map-pins-counter" class="pointer-events-none absolute bottom-3 left-3 z-[400] px-3 py-1.5 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 shadow text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                Cargando mapa...
+              </div>
+            </div>
+
+            <p class="text-[11px] text-slate-400 flex items-center gap-1.5">
+              <i class="fas fa-shield-halved text-emerald-500"></i>
+              <span>Por privacidad, los Hogares Temporales se ubican por zona aproximada de colonia/C.P., nunca en su domicilio exacto.</span>
+            </p>
+          </div>
+        </section>
+
+        <!-- ZONA 4: PANEL LATERAL (4 COLUMNAS EN ESCRITORIO) -->
+        <aside class="lg:col-span-4 space-y-5">
+          <!-- Anuncio para Veterinarias y Refugios (Siempre visible) -->
+          <div id="partner-register-card" class="bg-gradient-to-br from-brand-500 via-brand-600 to-brand-700 rounded-2xl p-5 shadow-sm text-white space-y-3 relative overflow-hidden">
+            <i class="fas fa-clinic-medical absolute -right-4 -bottom-4 text-white/10 text-7xl pointer-events-none"></i>
+            <div class="relative z-10 space-y-2">
+              <span class="inline-flex items-center gap-1.5 bg-white/20 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider">
+                <i class="fas fa-hand-holding-heart text-white/90"></i> Red de aliados
+              </span>
+              <h4 class="font-black text-base leading-snug">¿Tienes una veterinaria o un refugio?</h4>
+              <p class="text-xs text-white/90 leading-relaxed">
+                Date de alta en G.A.R.R.A para conectar con vecinos, recibir reportes cercanos y aparecer en el directorio local.
+              </p>
+              <button type="button" id="btn-register-partner" class="w-full mt-2 bg-white hover:bg-slate-100 text-brand-700 font-bold text-xs py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                <i class="fas fa-store-alt"></i>
+                <span>Darme de alta</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Directorio de Emergencia (Veterinarias aprobadas + Servicios Locales) -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-3 theme-surface">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h4 class="font-bold text-slate-800 dark:text-slate-100 text-sm flex items-center gap-1.5">
+                  <i class="fas fa-kit-medical text-red-500"></i>
+                  <span>Directorio de Emergencia</span>
+                </h4>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Clínicas veterinarias aprobadas en G.A.R.R.A</p>
+              </div>
+              <span id="emergency-vets-count" class="px-2 py-0.5 rounded-full bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 text-[10px] font-black">0</span>
+            </div>
+
+            <!-- Lista dinámica de Veterinarias aprobadas -->
+            <ul id="emergency-vets-list" class="space-y-2 max-h-64 overflow-y-auto pr-0.5"></ul>
+            <p id="emergency-vets-empty" class="text-[11px] text-slate-400 text-center py-2">
+              Aún no hay veterinarias aprobadas registradas.
+            </p>
+
+            <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <a href="tel:911" class="block w-full text-center bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs py-2 rounded-xl transition">
+                Emergencias 911 📞
+              </a>
+              <button type="button" id="btn-servicios-locales" class="w-full bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-bold text-xs py-2 rounded-xl transition">
+                Servicios Locales
+              </button>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+    </main>
+
+    <footer class="max-w-6xl w-full mx-auto px-4 sm:px-8 py-4 text-xs text-slate-400 dark:text-slate-500 flex items-center justify-between border-t border-slate-200/70 dark:border-slate-800">
+      <span>G.A.R.R.A © <span id="year"></span></span>
+      <span class="font-mono">v1.0.0</span>
+    </footer>
+  </div>
+
+  <!-- =========================================================================
+       MODAL DE INICIO DE SESIÓN Y REGISTRO (SE ABRE BAJO DEMANDA)
+       ========================================================================= -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div id="auth-modal-card" class="auth-modal-animate relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden grid grid-cols-1 md:grid-cols-12 my-auto max-h-[92vh]">
+
+      <!-- Botón Cerrar Modal -->
+      <button type="button" id="btn-close-auth-modal" aria-label="Cerrar ventana de acceso" class="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition">
+        <i class="fas fa-times text-sm"></i>
+      </button>
+
+      <!-- Columna Decorativa Izquierda (visible en escritorio) -->
+      <div class="hidden md:flex md:col-span-5 bg-gradient-to-br from-brand-500 via-brand-600 to-brand-700 p-8 text-white flex-col justify-between relative overflow-hidden">
+        <i class="fas fa-dog absolute -right-8 -bottom-8 text-white/10 text-9xl pointer-events-none"></i>
+        <i class="fas fa-cat absolute top-10 -left-10 text-white/10 text-8xl pointer-events-none"></i>
+
+        <div class="relative z-10">
+          <span class="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider text-white mb-5">
+            <i class="fas fa-heart text-red-200"></i> Por el bienestar animal
+          </span>
+          <h2 class="text-2xl font-black leading-tight mb-3">
+            Conectando vecinos, cuidando huellas.
+          </h2>
+          <p class="text-white/85 text-xs leading-relaxed">
+            Reporta mascotas extraviadas, coordina adopciones locales o súmate como hogar de tránsito en tu colonia.
+          </p>
+        </div>
+
+        <div class="relative z-10 my-6 space-y-3">
+          <div class="flex items-center gap-3 bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/10">
+            <div class="w-9 h-9 bg-white/20 rounded-xl flex items-center justify-center text-white shrink-0">
+              <i class="fas fa-map-marker-alt"></i>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider">Alertas por Barrio</h4>
+              <p class="text-[11px] text-white/80">Avisos oportunos en tu zona residencial.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative z-10 pt-3 border-t border-white/20 flex items-center justify-between text-[11px] text-white/80">
+          <span class="font-bold tracking-wider">G.A.R.R.A</span>
+          <span class="font-mono">v1.0.0</span>
+        </div>
+      </div>
+
+      <!-- Columna Derecha: Módulos de Flujo Auth (Solo 1 activo a la vez) -->
+      <div class="md:col-span-7 p-6 sm:p-8 flex flex-col justify-center bg-white dark:bg-slate-900 overflow-y-auto">
+
+        <!-- Aviso contextual cuando el modal se abrió desde una acción protegida -->
+        <div id="auth-modal-reason" class="hidden mb-4 px-3.5 py-2.5 rounded-xl bg-brand-50 dark:bg-brand-500/15 border border-brand-100 dark:border-brand-500/30 text-brand-700 dark:text-brand-400 text-xs font-semibold flex items-center gap-2 pr-8">
+          <i class="fas fa-lock text-brand-500 shrink-0"></i>
+          <span id="auth-modal-reason-text">Inicia sesión para continuar.</span>
+        </div>
+
+        <!-- MÓDULO 1: VERIFICAR CORREO -->
+        <div id="step-email" class="step-card active-step">
+          <div class="mb-6 pr-8">
+            <h3 id="auth-modal-title" class="text-2xl font-bold text-slate-800 dark:text-white">¡Hola! 👋</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-1">Ingresa tu correo para iniciar sesión o registrarte en G.A.R.R.A.</p>
+          </div>
+
+          <form id="form-check-email" class="space-y-4" novalidate>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Correo Electrónico</label>
+              <div class="relative">
+                <i class="fas fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input type="email" id="input-check-email" placeholder="ejemplo@correo.com" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs sm:text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all" required />
+              </div>
+            </div>
+
+            <button type="submit" id="btn-check-email" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-bold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-xs sm:text-sm">
+              <span>Continuar</span>
+              <i class="fas fa-arrow-right text-xs"></i>
+            </button>
+          </form>
+        </div>
+
+        <!-- MÓDULO 2A: INICIAR SESIÓN (CUENTA EXISTENTE) -->
+        <div id="step-login" class="step-card hidden-step">
+          <div class="mb-5 pr-8">
+            <span class="inline-flex items-center gap-2 px-3 py-1 bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-400 rounded-full text-xs font-semibold mb-2">
+              <i class="fas fa-user-check"></i> Cuenta registrada
+            </span>
+            <h3 class="text-xl font-bold text-slate-800 dark:text-white">¡Bienvenido de nuevo! 🐶</h3>
+            <p id="display-login-email" class="text-slate-500 dark:text-slate-400 text-xs font-semibold mt-0.5">correo@ejemplo.com</p>
+          </div>
+
+          <form id="form-login" class="space-y-4" novalidate>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Contraseña</label>
+                <button type="button" id="btn-go-forgot" class="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">¿Olvidaste tu contraseña?</button>
+              </div>
+              <div class="relative">
+                <i class="fas fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input type="password" id="login-password" placeholder="••••••••" class="w-full pl-10 pr-10 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs sm:text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all" required />
+                <button type="button" id="btn-toggle-pwd" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 p-1">
+                  <i class="fas fa-eye text-sm"></i>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-bold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-xs sm:text-sm">
+              <span>Ingresar a la plataforma</span>
+              <i class="fas fa-sign-in-alt text-xs"></i>
+            </button>
+
+            <button type="button" id="btn-change-email-1" class="w-full text-center text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-semibold mt-2 block">
+              <i class="fas fa-arrow-left mr-1"></i> Usar otro correo
+            </button>
+          </form>
+        </div>
+
+        <!-- MÓDULO 2B-1: REGISTRO - DATOS PERSONALES -->
+        <div id="step-reg-personal" class="step-card hidden-step">
+          <div class="mb-4 pr-8">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-brand-600 dark:text-brand-400 uppercase tracking-wider">Paso 1 de 3</span>
+              <span class="text-xs text-slate-400">Datos Personales</span>
+            </div>
+            <div class="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden mb-4">
+              <div class="bg-brand-500 h-full w-1/3"></div>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 dark:text-white">Crea tu cuenta 🐱</h3>
+            <p id="display-reg-email" class="text-slate-500 dark:text-slate-400 text-xs font-semibold mt-0.5">correo@ejemplo.com</p>
+          </div>
+
+          <form id="form-reg-personal" class="space-y-3" novalidate>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Nombres *</label>
+                <input type="text" id="reg-nombres" placeholder="Ej. Juan Carlos" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs outline-none focus:border-brand-500" required />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Apellidos *</label>
+                <input type="text" id="reg-apellidos" placeholder="Ej. Pérez Gómez" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs outline-none focus:border-brand-500" required />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Nombre de Usuario *</label>
+                <input type="text" id="reg-username" placeholder="Ej. juanperez" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs outline-none focus:border-brand-500" required />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Edad *</label>
+                <input type="number" id="reg-edad" min="1" max="120" placeholder="Ej. 25" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs outline-none focus:border-brand-500" required />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Género</label>
+                <select id="reg-genero" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:border-brand-500">
+                  <option value="">Seleccionar...</option>
+                  <option value="Femenino">Femenino</option>
+                  <option value="Masculino">Masculino</option>
+                  <option value="Otro">Otro</option>
+                  <option value="Prefiero no decir">Prefiero no decir</option>
+                </select>
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Código Postal *</label>
+                  <button type="button" id="btn-gps-reg" class="text-[10px] font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1">
+                    <i class="fas fa-location-crosshairs"></i> GPS
+                  </button>
+                </div>
+                <input type="text" id="reg-codigo-postal" inputmode="numeric" maxlength="5" placeholder="Ej. 97000" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs outline-none focus:border-brand-500" required />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Colonia / Barrio *</label>
+              <div class="space-y-1.5">
+                <input type="search" id="reg-colonia-search" placeholder="Buscar barrio o colonia..." class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 text-xs outline-none focus:border-brand-500" />
+                <select id="reg-colonia-select" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:border-brand-500" required>
+                  <option value="">Ingresa primero tu C.P. (5 dígitos)...</option>
+                </select>
+              </div>
+              <input type="text" id="reg-colonia-manual" placeholder="Escribe tu colonia" class="hidden mt-2 w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs outline-none focus:border-brand-500" />
+              <p id="reg-cp-status" class="hidden text-[11px] text-slate-500 dark:text-slate-400 mt-1"></p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Dirección *</label>
+              <input type="text" id="reg-direccion" placeholder="Ej. Calle 60 #123" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs outline-none focus:border-brand-500" required />
+            </div>
+
+            <div class="flex gap-3 pt-2">
+              <button type="button" id="btn-change-email-2" class="w-1/3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">
+                Atrás
+              </button>
+              <button type="submit" class="w-2/3 bg-brand-500 hover:bg-brand-600 text-white font-bold py-2.5 rounded-xl text-xs transition-all flex items-center justify-center gap-1">
+                <span>Siguiente</span>
+                <i class="fas fa-chevron-right text-[10px]"></i>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- MÓDULO 2B-2: REGISTRO - AVATAR DE PERFIL -->
+        <div id="step-reg-avatar" class="step-card hidden-step">
+          <div class="mb-4 pr-8">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-brand-600 dark:text-brand-400 uppercase tracking-wider">Paso 2 de 3</span>
+              <span class="text-xs text-slate-400">Foto de Perfil</span>
+            </div>
+            <div class="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden mb-4">
+              <div class="bg-brand-500 h-full w-2/3"></div>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 dark:text-white">Sube tu Foto de Perfil 📸</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-xs mt-0.5">Es obligatoria para continuar. Se recortará y comprimirá automáticamente en WebP.</p>
+          </div>
+
+          <form id="form-reg-avatar" class="space-y-4" novalidate>
+            <!-- Subir foto de perfil propia (obligatoria, comprimida en WebP) -->
+            <div class="p-6 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 flex flex-col items-center text-center gap-3">
+              <div class="w-24 h-24 rounded-full bg-brand-100 dark:bg-brand-500/20 border-2 border-brand-500 flex items-center justify-center overflow-hidden shadow-sm">
+                <img id="reg-custom-avatar-preview" src="" alt="Vista previa de foto de perfil" class="w-full h-full object-cover hidden" />
+                <i id="reg-custom-avatar-icon" class="fas fa-camera text-brand-500 text-2xl"></i>
+              </div>
+              <div class="space-y-1">
+                <p class="text-xs font-bold text-slate-800 dark:text-slate-100">Foto de perfil *</p>
+                <p id="reg-custom-avatar-info" class="text-[11px] text-slate-500 dark:text-slate-400">Selecciona una imagen JPG, PNG o WebP (se comprime automáticamente).</p>
+              </div>
+              <div class="flex items-center justify-center gap-2 pt-1">
+                <label class="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-sm transition">
+                  <i class="fas fa-upload text-[11px]"></i>
+                  <span>Elegir foto</span>
+                  <input type="file" id="reg-avatar-file" accept="image/*" class="hidden" required />
+                </label>
+                <button type="button" id="btn-clear-reg-avatar" title="Quitar foto seleccionada" class="hidden px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-slate-500 hover:text-red-500 text-xs font-bold transition">
+                  Quitar
+                </button>
+              </div>
+              <p id="reg-avatar-error" class="hidden text-[11px] font-semibold text-red-500">Debes subir una foto de perfil para continuar.</p>
+            </div>
+
+            <div class="flex gap-3 pt-2">
+              <button type="button" id="btn-back-to-personal" class="w-1/3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">
+                Atrás
+              </button>
+              <button type="submit" id="btn-next-reg-avatar" class="w-2/3 bg-brand-500 hover:bg-brand-600 text-white font-bold py-2.5 rounded-xl text-xs transition-all flex items-center justify-center gap-1">
+                <span>Siguiente</span>
+                <i class="fas fa-chevron-right text-[10px]"></i>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- MÓDULO 2B-3: REGISTRO - CONTRASEÑA Y DETALLES -->
+        <div id="step-reg-final" class="step-card hidden-step max-h-[70vh] overflow-y-auto pr-1">
+          <div class="mb-4 pr-8">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-brand-600 dark:text-brand-400 uppercase tracking-wider">Paso 3 de 3</span>
+              <span class="text-xs text-slate-400">Seguridad y Perfil</span>
+            </div>
+            <div class="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden mb-4">
+              <div class="bg-brand-500 h-full w-full"></div>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 dark:text-white">Finalizar Registro 🔒</h3>
+          </div>
+
+          <form id="form-reg-final" class="space-y-3" novalidate>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Contraseña *</label>
+                <input type="password" id="reg-password" placeholder="Mínimo 6 caracteres" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs outline-none focus:border-brand-500" required />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Confirmar Contraseña *</label>
+                <input type="password" id="reg-password-confirm" placeholder="Repite la clave" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs outline-none focus:border-brand-500" required />
+              </div>
+            </div>
+
+            <!-- ¿Tienes mascotas? -->
+            <div class="p-3 bg-brand-50/50 dark:bg-slate-800/70 rounded-xl border border-brand-100 dark:border-slate-700">
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 mb-2">¿Tienes mascotas actualmente? *</label>
+              <div class="flex items-center gap-6">
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700 dark:text-slate-200">
+                  <input type="radio" name="tieneMascotas" value="Si" class="accent-control" /> Sí
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700 dark:text-slate-200">
+                  <input type="radio" name="tieneMascotas" value="No" checked class="accent-control" /> No
+                </label>
+              </div>
+            </div>
+
+            <!-- ¿Tienes experiencia con animales? -->
+            <div class="p-3 bg-brand-50/50 dark:bg-slate-800/70 rounded-xl border border-brand-100 dark:border-slate-700">
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 mb-2">¿Tienes experiencia con animales? *</label>
+              <div class="flex items-center gap-6 mb-2">
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700 dark:text-slate-200">
+                  <input type="radio" name="tieneExperiencia" id="radio-exp-si" value="Si" class="accent-control" /> Sí
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700 dark:text-slate-200">
+                  <input type="radio" name="tieneExperiencia" id="radio-exp-no" value="No" checked class="accent-control" /> No
+                </label>
+              </div>
+
+              <div id="wrapper-experiencia" class="hidden mt-2">
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Describe tu experiencia:</label>
+                <textarea id="reg-experiencia-desc" rows="2" placeholder="Ej. Voluntariado en refugio, cuidado temporal..." class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-brand-500 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"></textarea>
+              </div>
+            </div>
+
+            <div>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="reg-terms" class="accent-control rounded border-slate-300" required />
+                <span class="text-[11px] text-slate-600 dark:text-slate-300">Acepto los términos de la comunidad y privacidad.</span>
+              </label>
+            </div>
+
+            <div class="flex gap-3 pt-2">
+              <button type="button" id="btn-back-to-avatar" class="w-1/3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">
+                Atrás
+              </button>
+              <button type="submit" id="btn-submit-register" class="w-2/3 bg-brand-500 hover:bg-brand-600 text-white font-bold py-2.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-xs">
+                <i class="fas fa-user-plus text-xs"></i>
+                <span>Completar Registro</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- MÓDULO RECUPERAR CONTRASEÑA -->
+        <div id="step-forgot" class="step-card hidden-step">
+          <div class="mb-5 pr-8">
+            <h3 class="text-xl font-bold text-slate-800 dark:text-white">Recupera tu acceso 🔑</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-xs mt-1">Enviaremos un correo para restablecer tu contraseña.</p>
+          </div>
+          <form id="form-forgot" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Correo Electrónico</label>
+              <input type="email" id="forgot-email" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm outline-none focus:border-brand-500 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200" readonly />
+            </div>
+            <button type="submit" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm transition-all">
+              Enviar correo de recuperación
+            </button>
+            <button type="button" id="btn-back-to-login" class="w-full text-center text-xs text-slate-500 dark:text-slate-400 font-semibold hover:text-slate-800 dark:hover:text-slate-200 mt-2 block">
+              <i class="fas fa-arrow-left mr-1"></i> Volver al inicio de sesión
+            </button>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL UNIFICADO: PUBLICAR (NOTICIA + BITÁCORA DEL ANIMAL + HOGAR TEMPORAL)
+       ========================================================================= -->
+  <div id="publish-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="publish-modal-title">
+    <div class="auth-modal-animate relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl p-6 sm:p-7 space-y-5 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-400 text-[11px] font-bold uppercase tracking-wider mb-1.5">
+            <i class="fas fa-plus-circle"></i> Nueva publicación
+          </span>
+          <h3 id="publish-modal-title" class="text-xl font-black text-slate-800 dark:text-white">¿Qué deseas publicar?</h3>
+          <p id="publish-modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Elige el tipo de noticia o apoyo que quieres compartir con tu colonia.</p>
+        </div>
+        <button type="button" id="btn-close-publish-modal" aria-label="Cerrar ventana de publicación" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition shrink-0">
+          <i class="fas fa-times text-sm"></i>
+        </button>
+      </div>
+
+      <!-- PASO 1: MENÚ DE OPCIONES DE PUBLICACIÓN -->
+      <div id="publish-step-menu" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" data-publish-type="emergencia" class="publish-type-btn text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-brand-500 hover:bg-brand-50/50 dark:hover:bg-slate-800/80 transition flex items-start gap-3 group">
+            <div class="w-11 h-11 rounded-2xl bg-brand-700 text-white flex items-center justify-center text-lg shrink-0 group-hover:scale-105 transition">🚨</div>
+            <div class="min-w-0">
+              <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100">Emergencia / Extraviada</h4>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Mascota perdida, herida o en riesgo inmediato.</p>
+            </div>
+          </button>
+
+          <button type="button" data-publish-type="adopcion" class="publish-type-btn text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-brand-500 hover:bg-brand-50/50 dark:hover:bg-slate-800/80 transition flex items-start gap-3 group">
+            <div class="w-11 h-11 rounded-2xl bg-brand-100 text-brand-700 flex items-center justify-center text-lg shrink-0 group-hover:scale-105 transition">
+              <i class="fas fa-paw"></i>
+            </div>
+            <div class="min-w-0">
+              <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100">Publicar en Adopción</h4>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Busca un hogar definitivo para un animal rescatado.</p>
+            </div>
+          </button>
+
+          <button type="button" data-publish-type="denuncia" class="publish-type-btn text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-brand-500 hover:bg-brand-50/50 dark:hover:bg-slate-800/80 transition flex items-start gap-3 group">
+            <div class="w-11 h-11 rounded-2xl bg-brand-600 text-white flex items-center justify-center text-lg shrink-0 group-hover:scale-105 transition">
+              <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <div class="min-w-0">
+              <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100">Denuncia</h4>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Reporta maltrato o abandono (opción anónima).</p>
+            </div>
+          </button>
+
+          <button type="button" data-publish-type="general" class="publish-type-btn text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-brand-500 hover:bg-brand-50/50 dark:hover:bg-slate-800/80 transition flex items-start gap-3 group">
+            <div class="w-11 h-11 rounded-2xl bg-brand-500 text-white flex items-center justify-center text-lg shrink-0 group-hover:scale-105 transition">
+              <i class="fas fa-bullhorn"></i>
+            </div>
+            <div class="min-w-0">
+              <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100">Noticia General / Avistamiento</h4>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Aviso comunitario, campaña o avistamiento local.</p>
+            </div>
+          </button>
+        </div>
+
+        <!-- Opción: Ofrecerse como Hogar Temporal -->
+        <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/50 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg shrink-0">
+              <i class="fas fa-house-user"></i>
+            </div>
+            <div class="min-w-0">
+              <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100">Ofrecerse como Hogar Temporal</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Activa tu disponibilidad para dar tránsito temporal a una mascota.</p>
+            </div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0" aria-label="Activar disponibilidad como Hogar Temporal">
+            <input type="checkbox" id="dash-toggle-foster" class="sr-only peer">
+            <div class="w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
+          </label>
+        </div>
+      </div>
+
+      <!-- PASO 2: FORMULARIO COMPLETO DE NOTICIA + BITÁCORA DEL ANIMAL -->
+      <form id="form-create-post" class="hidden space-y-5" novalidate>
+        <!-- Bloque A: Registro de Noticia -->
+        <div class="space-y-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-black uppercase tracking-wider text-brand-600 dark:text-brand-400 flex items-center gap-1.5">
+              <i class="fas fa-newspaper"></i> Datos de la Noticia
+            </h4>
+            <button type="button" id="btn-publish-back" class="text-xs font-bold text-slate-500 hover:text-brand-600">
+              <i class="fas fa-arrow-left mr-1"></i>Cambiar tipo
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label for="post-titulo" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Título *</label>
+              <input type="text" id="post-titulo" placeholder="Ej. Perro mestizo encontrado cerca del parque" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" required />
+            </div>
+            <div>
+              <label for="post-tipo" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Tipo *</label>
+              <select id="post-tipo" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500">
+                <option value="general">General</option>
+                <option value="adopcion">Adopción</option>
+                <option value="emergencia">Emergencia</option>
+                <option value="denuncia">Denuncia</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="relative">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label for="post-descripcion" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Descripción *</label>
+              <span class="text-[10px] font-semibold text-brand-600 dark:text-brand-400">
+                <i class="fas fa-stethoscope mr-0.5"></i>Usa <kbd class="px-1 py-0.5 rounded bg-brand-100 dark:bg-brand-500/20 font-bold">@</kbd> para etiquetar veterinarias
+              </span>
+            </div>
+            <textarea id="post-descripcion" rows="3" placeholder="Describe qué ocurrió, detalles importantes y escribe @ para etiquetar a una veterinaria..." class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" required></textarea>
+
+            <!-- Menú flotante tipo Facebook para etiquetar Veterinarias con @ -->
+            <div id="vet-mention-dropdown" class="hidden absolute left-0 right-0 mt-1 z-30 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden">
+              <div class="px-3 py-1.5 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <span class="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <i class="fas fa-user-doctor text-brand-500 mr-1"></i>Etiquetar veterinaria
+                </span>
+                <span class="text-[10px] text-slate-400">↑↓ Enter</span>
+              </div>
+              <ul id="vet-mention-list" class="max-h-48 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800"></ul>
+            </div>
+
+            <!-- Chips de veterinarias etiquetadas -->
+            <div id="post-vet-mentions-chips" class="hidden flex flex-wrap gap-1.5 mt-2"></div>
+          </div>
+
+          <div id="post-anonima-wrapper" class="hidden">
+            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-200">
+              <input type="checkbox" id="post-anonima" class="accent-control w-4 h-4 rounded" />
+              <span>Publicar denuncia de forma anónima (oculta mi nombre en el feed público)</span>
+            </label>
+          </div>
+
+          <!-- Ubicación estandarizada por C.P. -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="post-cp" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Código Postal *</label>
+                <button type="button" id="btn-gps-post" class="text-[10px] font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1">
+                  <i class="fas fa-location-crosshairs"></i> Mi ubicación
+                </button>
+              </div>
+              <input type="text" id="post-cp" inputmode="numeric" maxlength="5" placeholder="Ej. 97000" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" required />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="post-colonia-select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Colonia / Barrio *</label>
+              <div class="space-y-1.5">
+                <input type="search" id="post-colonia-search" placeholder="Buscar barrio o colonia..." class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs outline-none focus:border-brand-500" />
+                <select id="post-colonia-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" required>
+                  <option value="">Ingresa el C.P. (5 dígitos)...</option>
+                </select>
+              </div>
+              <input type="text" id="post-colonia-manual" placeholder="Escribe la colonia" class="hidden mt-2 w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" />
+              <p id="post-cp-status" class="hidden text-[10px] text-slate-500 dark:text-slate-400 mt-1"></p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="post-calle" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Calle *</label>
+              <input type="text" id="post-calle" placeholder="Ej. Calle 60 #123" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" required />
+            </div>
+            <div>
+              <label for="post-ciudad" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Ciudad o pueblo *</label>
+              <input type="text" id="post-ciudad" placeholder="Ej. Mérida" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" required />
+            </div>
+            <div>
+              <label for="post-estado" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Estado *</label>
+              <input type="text" id="post-estado" placeholder="Ej. Yucatán" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" required />
+            </div>
+          </div>
+
+          <!-- Mini-mapa interactivo para marcar el punto exacto al publicar -->
+          <div class="space-y-1.5 pt-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                <i class="fas fa-map-pin text-brand-500"></i>
+                <span>Punto exacto en el mapa (toca o arrastra el pin)</span>
+              </span>
+              <div class="flex items-center gap-2">
+                <span id="post-map-coords-label" class="text-[10px] font-mono text-slate-400">Sin punto marcado</span>
+                <button type="button" id="btn-post-map-center-gps" class="text-[10px] font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1">
+                  <i class="fas fa-crosshairs"></i> Usar mi GPS
+                </button>
+              </div>
+            </div>
+            <div id="post-picker-map" class="w-full h-44 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 z-0"></div>
+          </div>
+        </div>
+
+        <!-- Bloque B: Registro de Bitácora del Animal -->
+        <div class="space-y-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-black uppercase tracking-wider text-brand-600 dark:text-brand-400 flex items-center gap-1.5">
+              <i class="fas fa-paw"></i> Bitácora del Animal
+            </h4>
+            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <input type="checkbox" id="post-include-animal" class="accent-control w-4 h-4 rounded" checked />
+              <span>Incluir ficha del animal</span>
+            </label>
+          </div>
+
+          <div id="post-animal-fields" class="space-y-3">
+            <!-- Elegir entre registrar animal nuevo o vincular a una bitácora existente -->
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+              <button type="button" id="btn-animal-mode-new" class="py-1.5 px-3 rounded-lg text-xs font-bold bg-brand-500 text-white transition">
+                <i class="fas fa-plus mr-1"></i> Animal nuevo
+              </button>
+              <button type="button" id="btn-animal-mode-existing" class="py-1.5 px-3 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <i class="fas fa-history mr-1"></i> Bitácora existente (<span id="existing-animals-count">0</span>)
+              </button>
+            </div>
+
+            <!-- Selector de bitácoras de animales ya creadas -->
+            <div id="existing-animal-wrapper" class="hidden space-y-2.5 p-3 rounded-xl bg-white dark:bg-slate-900 border border-brand-200 dark:border-brand-500/30">
+              <div>
+                <label for="existing-animal-select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Selecciona la bitácora del animal *</label>
+                <select id="existing-animal-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm outline-none focus:border-brand-500">
+                  <option value="">Cargando bitácoras registradas...</option>
+                </select>
+              </div>
+              <div id="existing-animal-preview" class="hidden flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                <img id="existing-animal-img" src="" alt="Animal seleccionado" class="w-14 h-14 rounded-xl object-cover bg-slate-200 dark:bg-slate-700 shrink-0 hidden" />
+                <div id="existing-animal-icon" class="w-14 h-14 rounded-xl bg-brand-100 dark:bg-brand-500/20 text-brand-600 flex items-center justify-center text-xl shrink-0">
+                  <i class="fas fa-paw"></i>
+                </div>
+                <div class="min-w-0 text-xs space-y-0.5">
+                  <p id="existing-animal-title" class="font-bold text-slate-800 dark:text-slate-100 truncate"></p>
+                  <p id="existing-animal-meta" class="text-[11px] text-slate-500 dark:text-slate-400 truncate"></p>
+                  <p id="existing-animal-health-badge" class="text-[11px] font-bold"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Datos base (solo cuando es Animal nuevo) -->
+            <div id="new-animal-base-fields" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="animal-tipo" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Tipo de animal *</label>
+                  <select id="animal-tipo" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500">
+                    <option value="Perro">Perro</option>
+                    <option value="Gato">Gato</option>
+                    <option value="Ave">Ave</option>
+                    <option value="Otro">Otro</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="animal-color" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Color *</label>
+                  <input type="text" id="animal-color" placeholder="Ej. Miel con blanco" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" />
+                </div>
+                <div>
+                  <label for="animal-tamano" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Tamaño</label>
+                  <select id="animal-tamano" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500">
+                    <option value="Pequeño">Pequeño</option>
+                    <option value="Mediano" selected>Mediano</option>
+                    <option value="Grande">Grande</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="animal-altura" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Altura aprox.</label>
+                  <input type="text" id="animal-altura" placeholder="Ej. 45 cm" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" />
+                </div>
+                <div>
+                  <label for="animal-raza" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Raza</label>
+                  <input type="text" id="animal-raza" placeholder="Ej. Mestizo" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" />
+                </div>
+                <div>
+                  <label for="animal-senas" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Señas particulares</label>
+                  <input type="text" id="animal-senas" placeholder="Ej. Collar azul, mancha" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Estado de salud actual (valida si puede darse en adopción) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="bitacora-salud" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Estado de salud actual *</label>
+                <select id="bitacora-salud" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500">
+                  <option value="sano">Sano / Apto para adopción</option>
+                  <option value="en_recuperacion">En recuperación / Tratamiento</option>
+                  <option value="enfermo">Enfermo</option>
+                  <option value="herido">Herido / Lastimado</option>
+                </select>
+              </div>
+              <div id="adoption-health-warning" class="hidden p-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-[11px] text-red-700 dark:text-red-300 flex items-center gap-2">
+                <i class="fas fa-ban shrink-0"></i>
+                <span>No se puede publicar en <strong>Adopción</strong> un animal enfermo, herido o en tratamiento.</span>
+              </div>
+            </div>
+
+            <div>
+              <label for="bitacora-condiciones" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Condiciones en las que se encontró / actualización *</label>
+              <textarea id="bitacora-condiciones" rows="2" placeholder="Ej. Asustado, deshidratado, cojea ligeramente de la pata trasera..." class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="bitacora-fecha" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Fecha en que se vio *</label>
+                <input type="datetime-local" id="bitacora-fecha" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label for="bitacora-lugar" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Lugar donde se vio (referencia) *</label>
+                <input type="text" id="bitacora-lugar" placeholder="Ej. Frente a tienda La Esquina, cerca del parque" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" />
+              </div>
+            </div>
+
+            <!-- Fotos: General y Heridas (comprimidas en WebP) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 space-y-2">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Foto general del animal</label>
+                <input type="file" id="bitacora-foto-general" accept="image/*" class="block w-full text-[11px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-brand-500 file:text-white hover:file:bg-brand-600 cursor-pointer" />
+                <p id="bitacora-foto-general-info" class="text-[10px] text-slate-400">Se comprime automáticamente a WebP.</p>
+              </div>
+              <div class="p-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 space-y-2">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Fotos de heridas / lastimadas (opcional)</label>
+                <input type="file" id="bitacora-fotos-heridas" accept="image/*" multiple class="block w-full text-[11px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-700 file:text-white hover:file:bg-slate-800 cursor-pointer" />
+                <p id="bitacora-fotos-heridas-info" class="text-[10px] text-slate-400">Hasta 4 fotos (se marcarán como contenido sensible).</p>
+              </div>
+            </div>
+
+            <!-- Dueño -->
+            <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 space-y-2">
+              <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-200">
+                <input type="checkbox" id="animal-tiene-dueno" class="accent-control w-4 h-4 rounded" />
+                <span>¿El animal tiene dueño conocido?</span>
+              </label>
+              <div id="animal-dueno-wrapper" class="hidden">
+                <input type="text" id="animal-dueno-nombres" placeholder="Nombre del dueño o dueños" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm outline-none focus:border-brand-500" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-3 pt-1">
+          <button type="button" id="btn-publish-cancel" class="w-1/3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+            Cancelar
+          </button>
+          <button type="submit" id="btn-publish-submit" class="w-2/3 bg-brand-500 hover:bg-brand-600 text-white font-bold py-2.5 rounded-xl shadow-sm text-xs sm:text-sm transition flex items-center justify-center gap-2">
+            <i class="fas fa-paper-plane"></i>
+            <span>Publicar ahora</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL DE ALTA PARA VETERINARIAS Y REFUGIOS (SOLO USUARIOS LOGUEADOS)
+       ========================================================================= -->
+  <div id="partner-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="partner-modal-title">
+    <div class="auth-modal-animate relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl p-6 sm:p-7 space-y-5 my-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-400 text-[11px] font-bold uppercase tracking-wider mb-1.5">
+            <i class="fas fa-hand-holding-heart"></i> Alta de aliado
+          </span>
+          <h3 id="partner-modal-title" class="text-xl font-black text-slate-800 dark:text-white">¿Qué deseas dar de alta?</h3>
+          <p id="partner-modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Selecciona el tipo de registro para capturar los datos correspondientes.</p>
+        </div>
+        <button type="button" id="btn-close-partner-modal" aria-label="Cerrar ventana de alta" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition shrink-0">
+          <i class="fas fa-times text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Paso 1: Elegir Veterinaria o Refugio -->
+      <div id="partner-step-type" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button type="button" data-partner-type="veterinaria" class="partner-type-btn text-left p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 hover:border-brand-500 hover:bg-brand-50/50 dark:hover:bg-slate-800/80 transition space-y-2 group">
+          <div class="w-11 h-11 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-lg group-hover:scale-105 transition">
+            <i class="fas fa-stethoscope"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100">Veterinaria</h4>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Clínica, consultorio o atención veterinaria local.</p>
+          </div>
+        </button>
+
+        <button type="button" data-partner-type="refugio" class="partner-type-btn text-left p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 hover:border-brand-500 hover:bg-brand-50/50 dark:hover:bg-slate-800/80 transition space-y-2 group">
+          <div class="w-11 h-11 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg group-hover:scale-105 transition">
+            <i class="fas fa-home"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100">Refugio / Albergue</h4>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Rescate animal, asociación civil o albergue temporal.</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- Paso 2: Formulario completo de Veterinaria o Refugio -->
+      <form id="form-partner-register" class="hidden space-y-3.5 max-h-[70vh] overflow-y-auto pr-1" novalidate>
+        <input type="hidden" id="partner-selected-type" value="" />
+
+        <div class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs">
+          <span class="font-semibold text-slate-600 dark:text-slate-300">Tipo elegido: <strong id="partner-type-badge" class="text-brand-600 dark:text-brand-400">Veterinaria</strong></span>
+          <button type="button" id="btn-partner-change-type" class="text-brand-600 dark:text-brand-400 font-bold hover:underline">Cambiar</button>
+        </div>
+
+        <!-- Campos comunes -->
+        <div>
+          <label for="partner-name" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Nombre del lugar *</label>
+          <input type="text" id="partner-name" placeholder="Ej. Veterinaria San Roque / Refugio Patitas" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs sm:text-sm outline-none focus:border-brand-500" required />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="partner-phone" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Teléfono de contacto *</label>
+            <input type="tel" id="partner-phone" placeholder="Ej. 9991234567" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs sm:text-sm outline-none focus:border-brand-500" required />
+          </div>
+          <div>
+            <label for="partner-horario" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Horario de atención *</label>
+            <input type="text" id="partner-horario" placeholder="Ej. Lun-Sáb 9:00 a 20:00" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs sm:text-sm outline-none focus:border-brand-500" required />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="partner-cp" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">C.P. *</label>
+              <button type="button" id="btn-gps-partner" class="text-[10px] font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1">
+                <i class="fas fa-location-crosshairs"></i> GPS
+              </button>
+            </div>
+            <input type="text" id="partner-cp" inputmode="numeric" maxlength="5" placeholder="Ej. 97000" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs sm:text-sm outline-none focus:border-brand-500" required />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="partner-colonia-select" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Colonia / Barrio *</label>
+            <div class="space-y-1.5">
+              <input type="search" id="partner-colonia-search" placeholder="Buscar barrio o colonia..." class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs outline-none focus:border-brand-500" />
+              <select id="partner-colonia-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs sm:text-sm outline-none focus:border-brand-500" required>
+                <option value="">Ingresa tu C.P. (5 dígitos)...</option>
+              </select>
+            </div>
+            <input type="text" id="partner-colonia-manual" placeholder="Escribe la colonia" class="hidden mt-2 w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs sm:text-sm outline-none focus:border-brand-500" />
+            <p id="partner-cp-status" class="hidden text-[10px] text-slate-500 dark:text-slate-400 mt-1"></p>
+          </div>
+        </div>
+
+        <div>
+          <label for="partner-direccion" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Dirección *</label>
+          <input type="text" id="partner-direccion" placeholder="Ej. Calle 60 #123 entre 55 y 57" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs sm:text-sm outline-none focus:border-brand-500" required />
+        </div>
+
+        <!-- Mini-mapa para marcar la ubicación exacta de la Veterinaria / Refugio -->
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+              <i class="fas fa-map-pin text-brand-500"></i>
+              <span>Ubicación exacta en el mapa (toca o arrastra el pin)</span>
+            </span>
+            <div class="flex items-center gap-2">
+              <span id="partner-map-coords-label" class="text-[10px] font-mono text-slate-400">Sin punto marcado</span>
+              <button type="button" id="btn-partner-map-center-gps" class="text-[10px] font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1">
+                <i class="fas fa-crosshairs"></i> Mi GPS
+              </button>
+            </div>
+          </div>
+          <div id="partner-picker-map" class="w-full h-40 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 z-0"></div>
+        </div>
+
+        <!-- Campos específicos: VETERINARIA -->
+        <div id="partner-vet-fields" class="space-y-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+          <p class="text-[11px] font-black uppercase tracking-wider text-brand-600 dark:text-brand-400">Datos de Veterinaria</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="partner-cedula" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Cédula profesional *</label>
+              <input type="text" id="partner-cedula" placeholder="Ej. 12345678" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" />
+            </div>
+            <div>
+              <label for="partner-servicios" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Servicios principales</label>
+              <input type="text" id="partner-servicios" placeholder="Consultas, cirugía, vacunas" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" />
+            </div>
+          </div>
+          <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-200">
+            <input type="checkbox" id="partner-urgencias-24h" class="accent-control w-4 h-4 rounded" />
+            <span>Atención de urgencias las 24 horas</span>
+          </label>
+          <div class="pt-1 space-y-1">
+            <label for="partner-clinic-photos" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Fotos de tu clínica (opcional, hasta 4)</label>
+            <input type="file" id="partner-clinic-photos" accept="image/*" multiple class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100" />
+            <p id="partner-clinic-photos-info" class="text-[10px] text-slate-400">Se comprimen automáticamente a WebP para mostrarlas en tu perfil público.</p>
+          </div>
+        </div>
+
+        <!-- Campos específicos: REFUGIO -->
+        <div id="partner-refugio-fields" class="hidden space-y-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+          <p class="text-[11px] font-black uppercase tracking-wider text-brand-600 dark:text-brand-400">Datos de Refugio / Albergue</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="partner-capacidad" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Capacidad aproximada</label>
+              <input type="number" id="partner-capacidad" min="1" placeholder="Ej. 30" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" />
+            </div>
+            <div>
+              <label for="partner-especies" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Especies que recibe *</label>
+              <input type="text" id="partner-especies" placeholder="Ej. Perros y gatos" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" />
+            </div>
+          </div>
+          <div>
+            <label for="partner-requisitos" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Requisitos de adopción</label>
+            <input type="text" id="partner-requisitos" placeholder="Ej. INE, comprobante de domicilio, seguimiento" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" />
+          </div>
+          <div>
+            <label for="partner-redes" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">Red social o sitio web (opcional)</label>
+            <input type="text" id="partner-redes" placeholder="Ej. @refugiopatitas" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:border-brand-500" />
+          </div>
+        </div>
+
+        <div class="flex gap-3 pt-1">
+          <button type="button" id="btn-partner-back" class="w-1/3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+            Atrás
+          </button>
+          <button type="submit" class="w-2/3 bg-brand-500 hover:bg-brand-600 text-white font-bold py-2.5 rounded-xl shadow-sm text-xs sm:text-sm transition">
+            Enviar solicitud de alta
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: HISTORIAL PÚBLICO Y BITÁCORA COMPLETA DEL ANIMAL + SEGUIR CASO
+       ========================================================================= -->
+  <div id="animal-history-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
+    <div class="auth-modal-animate relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl p-6 sm:p-7 space-y-5 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-400 text-[11px] font-bold uppercase tracking-wider mb-1.5">
+            <i class="fas fa-clipboard-list"></i> Historial público del animal
+          </span>
+          <h3 id="history-modal-title" class="text-xl font-black text-slate-900 dark:text-white">Bitácora del caso</h3>
+          <p id="history-modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Seguimiento cronológico comunitario</p>
+        </div>
+        <button type="button" id="btn-close-history-modal" aria-label="Cerrar historial del animal" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition shrink-0">
+          <i class="fas fa-times text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Ficha resumen del animal -->
+      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-4">
+        <div class="w-full sm:w-28 h-36 sm:h-28 rounded-2xl bg-slate-200 dark:bg-slate-800 overflow-hidden shrink-0 flex items-center justify-center">
+          <img id="history-animal-img" src="" alt="Foto del animal" class="w-full h-full object-cover hidden" />
+          <i id="history-animal-icon" class="fas fa-paw text-3xl text-brand-400"></i>
+        </div>
+        <div class="flex-1 min-w-0 space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="history-animal-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-brand-500 text-white"></span>
+            <span id="history-animal-health-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200"></span>
+          </div>
+          <p id="history-animal-specs" class="text-xs text-slate-700 dark:text-slate-200 font-semibold"></p>
+          <p id="history-animal-marks" class="text-[11px] text-slate-500 dark:text-slate-400"></p>
+          <p id="history-animal-owner" class="hidden text-[11px] font-semibold text-brand-700 dark:text-brand-400"></p>
+          <div id="history-assigned-vet-banner" class="pt-1 flex flex-wrap items-center gap-2 text-[11px]"></div>
+        </div>
+      </div>
+
+      <!-- Acciones: Seguir caso + Tomar caso (Veterinaria) + Agregar actualización -->
+      <div class="space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <button type="button" id="btn-history-follow" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-brand-500 text-brand-600 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-500/10 font-bold text-xs transition">
+            <i class="fas fa-bell"></i>
+            <span id="history-follow-label">Seguir caso</span>
+            <span id="history-followers-count" class="px-1.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-500/20 text-[10px]">0</span>
+          </button>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-history-claim-vet" class="hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition">
+              <i class="fas fa-stethoscope"></i>
+              <span>Tomar caso veterinario</span>
+            </button>
+
+            <button type="button" id="btn-history-release-vet" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-xs transition">
+              <i class="fas fa-right-from-bracket"></i>
+              <span>Liberar caso vet</span>
+            </button>
+
+            <button type="button" id="btn-history-claim-foster" class="hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition">
+              <i class="fas fa-house-user"></i>
+              <span id="btn-history-claim-foster-label">Tomar en resguardo</span>
+            </button>
+
+            <button type="button" id="btn-history-release-foster" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 font-bold text-xs transition">
+              <i class="fas fa-right-from-bracket"></i>
+              <span>Liberar resguardo</span>
+            </button>
+
+            <button type="button" id="btn-history-add-update" class="hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs shadow-sm transition">
+              <i class="fas fa-plus"></i>
+              <span>Agregar actualización a bitácora</span>
+            </button>
+          </div>
+        </div>
+        <p id="history-permission-note" class="hidden text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+          <i class="fas fa-shield-halved text-brand-500"></i>
+          <span id="history-permission-note-text"></span>
+        </p>
+      </div>
+
+      <!-- Línea de tiempo de la bitácora -->
+      <div class="space-y-3">
+        <h4 class="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
+          <i class="fas fa-clock-rotate-left text-brand-500"></i>
+          <span>Línea de tiempo (<span id="history-entries-count">0</span> registros)</span>
+        </h4>
+        <ol id="history-timeline-list" class="space-y-3"></ol>
+        <div id="history-timeline-empty" class="hidden text-center py-6 text-xs text-slate-400">
+          Todavía no hay registros en la bitácora de este animal.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: PERFIL PÚBLICO Y CONTACTO DE VECINO / ALIADO
+       ========================================================================= -->
+  <div id="neighbor-profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="neighbor-modal-name">
+    <div class="auth-modal-animate relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl p-6 sm:p-7 space-y-5 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div class="w-16 h-16 rounded-2xl bg-brand-100 dark:bg-brand-500/20 text-brand-600 dark:text-brand-400 flex items-center justify-center overflow-hidden shrink-0 border-2 border-brand-500/30">
+            <img id="neighbor-modal-avatar" src="" alt="Foto del vecino" class="w-full h-full object-cover hidden" />
+            <span id="neighbor-modal-initials" class="text-xl font-black">V</span>
+          </div>
+          <div class="min-w-0 space-y-1">
+            <h3 id="neighbor-modal-name" class="text-lg font-black text-slate-900 dark:text-white truncate">Vecino</h3>
+            <p id="neighbor-modal-handle" class="text-xs text-slate-500 dark:text-slate-400 truncate"></p>
+            <div id="neighbor-modal-badges" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
+        </div>
+        <button type="button" id="btn-close-neighbor-modal" aria-label="Cerrar perfil del vecino" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition shrink-0">
+          <i class="fas fa-times text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Datos generales + biografía -->
+      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-2.5 text-xs">
+        <p id="neighbor-modal-location" class="text-slate-700 dark:text-slate-200 font-semibold flex items-center gap-2">
+          <i class="fas fa-location-dot text-brand-500"></i>
+          <span>Colonia no especificada</span>
+        </p>
+        <p id="neighbor-modal-bio" class="text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+        <p id="neighbor-modal-extra" class="hidden text-[11px] text-slate-500 dark:text-slate-400"></p>
+      </div>
+
+      <!-- Bloque de Aliado (solo visible si es Veterinaria o Refugio) -->
+      <div id="neighbor-modal-ally-box" class="hidden p-4 rounded-2xl bg-brand-50/70 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/30 space-y-1.5 text-xs">
+        <p id="neighbor-modal-ally-title" class="text-[11px] font-black uppercase tracking-wider text-brand-700 dark:text-brand-400"></p>
+        <p id="neighbor-modal-ally-schedule" class="text-slate-700 dark:text-slate-200"></p>
+        <p id="neighbor-modal-ally-address" class="text-slate-600 dark:text-slate-300"></p>
+        <p id="neighbor-modal-ally-services" class="text-slate-600 dark:text-slate-300"></p>
+        <div id="neighbor-modal-clinic-gallery" class="hidden pt-2 space-y-1.5">
+          <p class="text-[10px] font-black uppercase tracking-wider text-brand-700 dark:text-brand-400">Fotos de la clínica</p>
+          <div id="neighbor-modal-clinic-photos-grid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Medios de contacto respetando privacidad -->
+      <div id="neighbor-modal-contact-links" class="space-y-2"></div>
+
+      <!-- Acción principal: abrir chat interno en tiempo real -->
+      <div id="neighbor-modal-chat-action" class="pt-2 border-t border-slate-200 dark:border-slate-800">
+        <button type="button" id="btn-neighbor-open-chat" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-bold py-2.5 rounded-xl shadow-sm text-xs sm:text-sm transition flex items-center justify-center gap-2">
+          <i class="fas fa-comments"></i>
+          <span>Abrir chat en tiempo real</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: CHAT INTERNO EN TIEMPO REAL ENTRE VECINOS, VETERINARIAS Y REFUGIOS
+       ========================================================================= -->
+  <div id="chat-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="chat-modal-title">
+    <div class="auth-modal-animate relative w-full max-w-4xl h-[85vh] max-h-[680px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+      <!-- Encabezado general del Chat -->
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50/80 dark:bg-slate-900 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-brand-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <i class="fas fa-comments text-sm"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 id="chat-modal-title" class="text-base font-black text-slate-900 dark:text-white leading-tight truncate">Chat Comunitario G.A.R.R.A</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Mensajería local en tiempo real con vecinos y aliados</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btn-chat-new-from-neighbors" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-brand-500 text-brand-600 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-500/10 text-xs font-bold transition">
+            <i class="fas fa-user-plus text-[11px]"></i>
+            <span>Buscar vecino</span>
+          </button>
+          <button type="button" id="btn-close-chat-modal" aria-label="Cerrar chat interno" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition">
+            <i class="fas fa-times text-sm"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Cuerpo de 2 columnas: Lista de conversaciones + Conversación activa -->
+      <div class="flex-1 min-h-0 flex overflow-hidden">
+        <!-- Columna izquierda: Bandeja de conversaciones -->
+        <aside id="chat-sidebar-panel" class="w-full md:w-80 border-r border-slate-200 dark:border-slate-800 flex flex-col bg-slate-50/40 dark:bg-slate-900/70 shrink-0">
+          <div class="p-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="relative">
+              <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input type="search" id="chat-search-input" placeholder="Buscar conversación..." class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs outline-none focus:border-brand-500" />
+            </div>
+          </div>
+          <ul id="chat-conversations-list" class="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800"></ul>
+          <div id="chat-conversations-empty" class="p-6 text-center space-y-2 my-auto">
+            <i class="fas fa-comment-dots text-3xl text-brand-400"></i>
+            <p class="text-xs font-bold text-slate-700 dark:text-slate-200">Aún no tienes conversaciones</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Entra a la pestaña <strong>Vecinos</strong> o toca <strong>Contactar</strong> en cualquier reporte para iniciar un chat.</p>
+          </div>
+        </aside>
+
+        <!-- Columna derecha: Conversación activa -->
+        <section id="chat-thread-panel" class="hidden md:flex flex-1 flex-col min-w-0 bg-white dark:bg-slate-950/40">
+          <!-- Estado vacío (cuando no se ha seleccionado conversación) -->
+          <div id="chat-thread-placeholder" class="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-2">
+            <div class="w-14 h-14 rounded-2xl bg-brand-100 dark:bg-brand-500/20 text-brand-500 flex items-center justify-center text-2xl">
+              <i class="fas fa-comments"></i>
+            </div>
+            <h4 class="font-bold text-sm text-slate-800 dark:text-slate-100">Selecciona una conversación</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-xs">Coordina rescates, avistamientos, hogares temporales o adopciones en tiempo real sin salir de G.A.R.R.A.</p>
+          </div>
+
+          <!-- Conversación seleccionada -->
+          <div id="chat-thread-active" class="hidden flex-1 flex flex-col min-h-0">
+            <!-- Encabezado del contacto activo -->
+            <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-white dark:bg-slate-900 shrink-0">
+              <div class="flex items-center gap-3 min-w-0">
+                <button type="button" id="btn-chat-mobile-back" aria-label="Volver a conversaciones" class="md:hidden w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                  <i class="fas fa-arrow-left text-xs"></i>
+                </button>
+                <div class="w-10 h-10 rounded-xl bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 flex items-center justify-center overflow-hidden shrink-0">
+                  <img id="chat-active-avatar" src="" alt="Contacto" class="w-full h-full object-cover hidden" />
+                  <span id="chat-active-initials" class="text-xs font-black">V</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <h4 id="chat-active-name" class="text-sm font-bold text-slate-900 dark:text-white truncate">Vecino</h4>
+                    <span id="chat-active-role" class="hidden px-2 py-0.5 rounded-full bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 text-[10px] font-bold shrink-0"></span>
+                  </div>
+                  <p id="chat-active-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400 truncate"></p>
+                </div>
+              </div>
+              <button type="button" id="btn-chat-view-profile" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition shrink-0">
+                Ver perfil
+              </button>
+            </div>
+
+            <!-- Lista de mensajes en tiempo real -->
+            <div id="chat-messages-container" class="flex-1 overflow-y-auto p-4 space-y-2.5">
+              <div id="chat-messages-list" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Barra de envío de mensaje -->
+            <form id="form-chat-send" class="p-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center gap-2 shrink-0">
+              <input type="text" id="chat-message-input" maxlength="1000" autocomplete="off" placeholder="Escribe un mensaje..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm outline-none focus:border-brand-500" required />
+              <button type="submit" id="btn-chat-send" class="px-4 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5 shrink-0">
+                <i class="fas fa-paper-plane"></i>
+                <span class="hidden sm:inline">Enviar</span>
+              </button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL: RECORRIDO GUIADO AL APROBAR ROL VETERINARIA / REFUGIO / HOGAR
+       ========================================================================= -->
+  <div id="role-tour-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="role-tour-title">
+    <div class="auth-modal-animate relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl p-6 sm:p-7 space-y-5">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="role-tour-icon-wrap" class="w-12 h-12 rounded-2xl bg-brand-100 dark:bg-brand-500/20 text-brand-600 dark:text-brand-400 flex items-center justify-center text-xl shrink-0">
+            <i id="role-tour-icon" class="fas fa-stethoscope"></i>
+          </div>
+          <div>
+            <span id="role-tour-badge" class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-black uppercase tracking-wider">¡Rol aprobado!</span>
+            <h3 id="role-tour-title" class="text-lg font-black text-slate-900 dark:text-white mt-0.5 leading-snug">Bienvenido</h3>
+          </div>
+        </div>
+        <button type="button" id="btn-close-role-tour" aria-label="Cerrar recorrido" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 flex items-center justify-center shrink-0">
+          <i class="fas fa-times text-xs"></i>
+        </button>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-2.5">
+        <h4 id="role-tour-step-heading" class="text-sm font-black text-slate-900 dark:text-white"></h4>
+        <p id="role-tour-step-body" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+        <ul id="role-tour-step-bullets" class="space-y-1.5 text-xs text-slate-700 dark:text-slate-200 pt-1"></ul>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 pt-1">
+        <div id="role-tour-dots" class="flex items-center gap-1.5"></div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-role-tour-prev" class="hidden px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+            Anterior
+          </button>
+          <button type="button" id="btn-role-tour-next" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition">
+            Siguiente →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenedor de notificaciones Toast -->
+  <div id="dash-toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- Carga de controladores JavaScript -->
+  <script type="module" src="../Js/app.js"></script>
+  <script type="module" src="../Js/auth.js"></script>
+  <script type="module" src="../Js/dashboard.js"></script>
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>

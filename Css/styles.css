@@ -13,3 +13,106 @@
   opacity: 1;
   transform: translateY(0);
 }
+
+@keyframes authModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.auth-modal-animate {
+  animation: authModalIn 0.2s ease-out;
+}
+
+@keyframes dashToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dash-toast-animate {
+  animation: dashToastIn 0.2s ease-out;
+}
+
+/* ==========================================================================
+   Estilos del Mapa Interactivo (Leaflet + Modo Oscuro + Pines G.A.R.R.A)
+   ========================================================================== */
+.leaflet-container {
+  font-family: inherit;
+  z-index: 0 !important;
+}
+
+.leaflet-pane,
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 10 !important;
+}
+
+.dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%);
+}
+
+.dark .leaflet-popup-content-wrapper,
+.dark .leaflet-popup-tip {
+  background-color: #0f172a;
+  color: #f1f5f9;
+  border: 1px solid #1e293b;
+}
+
+.dark .leaflet-control-attribution {
+  background: rgba(15, 23, 42, 0.8) !important;
+  color: #94a3b8 !important;
+}
+
+.dark .leaflet-control-attribution a {
+  color: #cbd5e1 !important;
+}
+
+.garra-pin-icon {
+  background: transparent;
+  border: none;
+}
+
+.garra-pin-bubble {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 13px;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.32);
+  position: relative;
+}
+
+.garra-pin-urgent::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 9999px;
+  border: 2px solid rgba(220, 38, 38, 0.55);
+  animation: garraPinPulse 1.8s ease-out infinite;
+}
+
+@keyframes garraPinPulse {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
